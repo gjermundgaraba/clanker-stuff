@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-import httpx
+import httpx2
 from openai import APIStatusError, OpenAI
 
 SCRIPTS = Path(__file__).parents[1] / "scripts"
@@ -234,18 +234,18 @@ class OpenAIJudgeTest(TestCase):
     def setUp(self) -> None:
         self.enterContext(patch.dict(os.environ, {}, clear=True))
 
-    def client(self, handler: Callable[[httpx.Request], httpx.Response]) -> OpenAI:
+    def client(self, handler: Callable[[httpx2.Request], httpx2.Response]) -> OpenAI:
         with patch(
             "openai.OpenAI",
             side_effect=lambda **options: OpenAI(
-                http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+                http_client=httpx2.Client(transport=httpx2.MockTransport(handler)),
                 **options,
             ),
         ):
             return judge._openai_client(api_key="test-key")
 
-    def answer(self, content: str | None = " yes \n") -> httpx.Response:
-        return httpx.Response(
+    def answer(self, content: str | None = " yes \n") -> httpx2.Response:
+        return httpx2.Response(
             200,
             json={
                 "id": "judge-completion",
@@ -341,7 +341,7 @@ class OpenAIJudgeTest(TestCase):
             with self.subTest(status=status):
                 respond = Mock(
                     side_effect=[
-                        httpx.Response(status, json={"error": {"message": "failed"}})
+                        httpx2.Response(status, json={"error": {"message": "failed"}})
                         for _ in range(attempts)
                     ]
                 )
@@ -362,7 +362,7 @@ class OpenAIJudgeTest(TestCase):
 
         def create(**options: object) -> OpenAI:
             client = OpenAI(
-                http_client=httpx.Client(transport=httpx.MockTransport(respond)),
+                http_client=httpx2.Client(transport=httpx2.MockTransport(respond)),
                 **options,
             )
             clients.append(client)
