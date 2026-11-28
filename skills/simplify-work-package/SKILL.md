@@ -1,7 +1,6 @@
 ---
-name: pi-deslop
-description: Simplify a completed workpackage without changing its intended behavior, asking for approval before significant removals.
-disable-model-invocation: true
+name: simplify-work-package
+description: Simplify the code a completed work package added or changed, without changing its intended behavior, and ask for approval before significant removals. Use when a work package (a feature, fix, or ticket) is implemented and verified and you are about to open or update a pull request for it, or when asked to simplify or clean up finished work. Not for work still in progress or for reviewing someone else's change.
 metadata:
   upstream-source: "https://github.com/earendil-works/pi"
   upstream-path: ".pi/prompts/deslop.md"
@@ -12,13 +11,13 @@ metadata:
   upstream-baseline-kind: "recorded"
 ---
 
-# Pi Deslop
+# Simplify work package
 
-Review the completed workpackage and simplify its implementation without changing its intended behavior.
+Review the completed work package and simplify its implementation without changing its intended behavior.
 
 ## Scope
 
-- Focus on code added or affected by the workpackage and the nearby code needed to simplify it coherently.
+- Focus on code added or affected by the work package and the nearby code needed to simplify it coherently.
 - Do not perform unrelated cleanup.
 - Read the affected files in full and understand the relevant invariants, call sites, tests, and public API before editing.
 - Optimize for a direct, coherent, maintainable design—not the smallest diff.
@@ -30,7 +29,8 @@ Review the completed workpackage and simplify its implementation without changin
 - Remove duplicated logic and put shared behavior at the appropriate existing layer.
 - Remove speculative flexibility, configuration, extension points, and generic machinery that have no current requirement.
 - Remove speculative defensive programming inside trusted code. Validate at real trust boundaries; rely on types and established invariants internally.
-- Do not keep fallback behavior for states that should be impossible. Prefer fixing the invariant or type model.
+- Do not keep fallback behavior for states that should be impossible, or special-case branches, state, and tests added only for unlikely corner cases outside a hard boundary (see the `architecture` skill). Prefer fixing the invariant or accepting the harmless outcome of the simpler design.
+- Do not hardcode narrow agent rules or rigid phase machinery in code where a general primitive plus agent instructions or a skill belongs instead (see the `architecture` skill).
 - Simplify excessive state, boolean flags, branching, indirection, and special cases. Rework the underlying representation when that is clearer.
 - Tighten TypeScript types so invalid states are unrepresentable. Avoid `any`, unnecessary assertions, broad types, and optional fields for impossible states.
 - Prefer direct, readable code over cleverness, premature abstraction, and framework-like infrastructure.
@@ -48,7 +48,9 @@ Before making any significant or potentially intentional removal, stop and ask t
 
 Wait for explicit approval before applying that change. Do not bundle approval for multiple independent decisions; present them separately when the tradeoffs differ.
 
-Treat a decision as significant when it removes or materially changes any of the following:
+If no one can answer, as in a subagent or unattended run, do not wait: apply only the routine cleanup described below and report each significant change as a proposal with the five points above.
+
+Treat a decision as significant when it removes or materially changes any of the following—except speculative corner-case fallbacks and tests that the current work package itself added without a requirement or hard boundary (see the `architecture` skill):
 
 - user-visible behavior or supported workflows;
 - public APIs, persisted formats, protocol behavior, or backward compatibility;
@@ -57,7 +59,7 @@ Treat a decision as significant when it removes or materially changes any of the
 - functionality covered by tests or documentation;
 - code whose purpose or invariant is uncertain.
 
-Routine, behavior-preserving cleanup does not require approval, such as inlining a single-use trivial helper, removing an unreachable branch proven impossible by the type model, or deleting newly added duplication. If uncertain whether a removal is significant, ask.
+Routine cleanup does not require approval: inlining a single-use trivial helper, removing an unreachable branch proven impossible by the type model, deleting newly added duplication, or removing speculative corner-case fallbacks and tests that the current work package itself added without a requirement or hard boundary. If uncertain whether a removal is significant, ask.
 
 ## Constraints
 

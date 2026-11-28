@@ -31,10 +31,13 @@ Deliver diagnosis and evidence. Do not prescribe replacements, implementation st
 **Type safety and source of truth**
 
 - Unnecessary casts, aliases, redefinitions
-- Defensive guards or null checks proven redundant by types, validated boundaries, or enforced invariants; rarity alone is not evidence
+- Defensive guards or null checks proven redundant by types, validated boundaries, or enforced invariants
 
 **Overengineering**
 
+- Special-case handling, extra branches, state, fallbacks, comments, or tests built for unlikely corner cases that don't breach a hard boundary (see the `architecture` skill)
+- Over-constraining agent behavior in code: hardcoding narrow workflow phases, rules, or fallbacks just to make behavior strictly deterministic or testable, where a general primitive plus agent instructions or a skill belongs instead
+- Layer and structure violations against the `architecture` skill
 - Abstractions, wrappers, helpers, or indirection that add complexity without a current benefit
 - Duplicated implementations, unused flexibility, or configuration, dependencies, and files without a concrete need
 - Hand-maintained copies of an existing source of truth (lists, tables, switches, or enums mirroring a registry or schema) that must be edited in sync. Sweep every file in scope for them. A plausible reason for the copy is not enough if deriving from the source could meet it (e.g. sorting keys for a stable order).
