@@ -3,6 +3,8 @@ name: npm
 on:
   push:
     tags: ["v*"]
+  # Runs every step on a branch, with the publish replaced by a dry run.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,4 +24,9 @@ jobs:
           cache: true
           run-install: false
       - run: vp install --frozen-lockfile
-      - run: vp pm publish -r --filter @clanker-stuff/oxlint-config --access public --no-git-checks --provenance
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: vp pm publish -r --filter @clanker-stuff/oxlint-config --access public --no-git-checks --provenance
+      # Without -r, so the dry run builds and packs a version npm already has.
+      - if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: vp pm publish --access public --no-git-checks --dry-run
+        working-directory: packages/oxlint-config

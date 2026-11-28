@@ -32,7 +32,7 @@
   "dependencies": {
     "@clanker-stuff/pi-tool-rendering": "workspace:^",
     "@clanker-stuff/pi-tool-schema": "workspace:^",
-    "@pierre/highlights": "0.5.2",
+    "@pierre/highlights": "0.6.0",
     "diff": "9.0.0"
   },
   "peerDependencies": {

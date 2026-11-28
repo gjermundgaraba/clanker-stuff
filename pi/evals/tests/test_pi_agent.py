@@ -740,16 +740,27 @@ class PiTrajectoryTest(TestCase):
                 "\n".join(json.dumps(record) for record in records) + "\n",
                 encoding="utf-8",
             )
+            (logs_dir / "codex.txt").write_text(
+                "\n".join(
+                    json.dumps({"type": "eval_event", **record}) for record in records
+                )
+                + "\n",
+                encoding="utf-8",
+            )
             adapter = CodexEval(
                 logs_dir=logs_dir,
                 model_name="openai/gpt-5.6-terra",
                 version="0.147.0",
                 pi_evals=CODEX_NATIVE_ON,
             )
+            context = AgentContext()
             with patch.object(adapter, "_compute_cost_from_pricing", return_value=1.0):
-                trajectory = adapter._convert_events_to_trajectory(session_dir)
+                adapter.populate_context_post_run(context)
 
-            self.assertIsNotNone(trajectory)
+            trajectory = Trajectory.model_validate_json(
+                (logs_dir / "trajectory.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(context.n_input_tokens, 300)
             metered = [step for step in trajectory.steps if step.metrics]
             self.assertEqual(
                 [

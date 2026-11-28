@@ -50,6 +50,7 @@ const createFixture = (
     })
   );
   writeFileSync(path.join(root, "LICENSE"), "fixture license\n");
+  writeFileSync(path.join(root, ".node-version"), "26.13.1\n");
 
   const packageJson = {
     bugs:
@@ -120,7 +121,10 @@ describe("package readiness", () => {
       path.join(fixture.root, "pnpm-workspace.yaml"),
       'packages:\n  - "."\n  - "pi/evals/runtime"\n'
     );
-    writeFileSync(path.join(runtime, "Dockerfile"), "FROM node:26\n");
+    writeFileSync(
+      path.join(runtime, "Dockerfile"),
+      "FROM node:26.13.1-trixie-slim@sha256:0 AS runtime\nFROM node:26.13.1-trixie-slim\n"
+    );
     writeFileSync(path.join(runtime, "../README.md"), "# Evaluations\n");
 
     const manifest = {
@@ -136,6 +140,15 @@ describe("package readiness", () => {
     const manifestPath = path.join(runtime, "package.json");
     writeFileSync(manifestPath, JSON.stringify(manifest));
     expect(validateFixture(fixture)).toMatchObject({ status: 0, stderr: "" });
+
+    writeFileSync(
+      path.join(runtime, "Dockerfile"),
+      "FROM node:26.13.1-trixie-slim AS runtime\nFROM node:26.12.0-trixie-slim\n"
+    );
+    expect(validateFixture(fixture).stderr).toContain(
+      "Dockerfile must build FROM node:26.13.1, the version in .node-version"
+    );
+    writeFileSync(path.join(runtime, "Dockerfile"), "FROM node:26.13.1\n");
 
     manifest.dependencies["@earendil-works/pi-coding-agent"] = "*";
     writeFileSync(manifestPath, JSON.stringify(manifest));
