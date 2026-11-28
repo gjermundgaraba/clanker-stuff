@@ -1,8 +1,8 @@
 FROM node:26.13.1-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS runtime
 
-RUN npm install --global pnpm@12.21.0
 WORKDIR /workspace
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN npm install --global "pnpm@$(node -p 'require("./package.json").devEngines.packageManager.version')"
 COPY pi/evals/runtime ./pi/evals/runtime
 RUN pnpm --filter @clanker-stuff/pi-evals-runtime deploy \
     --prod --legacy --frozen-lockfile --ignore-scripts /out
