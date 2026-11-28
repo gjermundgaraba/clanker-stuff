@@ -33,7 +33,7 @@ catalog:
   "@earendil-works/pi-coding-agent": 1.6.0
   "@earendil-works/pi-telemetry": 1.6.0
   "@earendil-works/pi-tui": 1.6.0
-  "@effect/tsgo": 0.73.7
+  "@effect/tsgo": 0.74.1
   "@types/node": 26.6.6
   typebox: 1.4.7
   typescript: 7.0.2
