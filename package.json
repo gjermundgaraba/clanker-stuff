@@ -5,6 +5,7 @@
   "scripts": {
     "eval:frontier": "uv run --project pi/evals python -m pi_evals.frontier",
     "eval:scaling": "uv run --project pi/evals python -m pi_evals.scaling",
+    "fleet:osv": "node scripts/fleet/osv.ts",
     "prepare": "vp config && effect-tsgo patch --no-typescript --oxlint --tsrs"
   },
   "devDependencies": {
@@ -15,12 +16,15 @@
     "@earendil-works/pi-tui": "catalog:",
     "@effect/tsgo": "catalog:",
     "@types/node": "catalog:",
+    "@types/semver": "catalog:",
     "jiti": "2.7.0",
+    "semver": "catalog:",
     "typebox": "catalog:",
     "typescript": "catalog:",
     "ultracite": "catalog:",
     "vite": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "yaml": "catalog:"
   },
   "devEngines": {
     "packageManager": {

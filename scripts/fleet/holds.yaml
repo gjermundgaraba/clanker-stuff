@@ -1,0 +1,29 @@
+# Every dependency the fleet keeps back on purpose, and every OSV advisory it
+# has acknowledged. The daily OSV run stays quiet about an advisory listed under
+# a hold's `advisories`, but still lists it; any other advisory is loud.
+#
+# package:    the npm, PyPI, crates.io or Go package name
+# versions:   optional semver range of the held versions
+# scope:      `*` for the whole fleet, a repo name, or `repo:path` for one file
+# reason:     why it is held
+# revisit:    what to check, and when, before lifting it
+# advisories: optional OSV IDs this hold acknowledges
+holds:
+  - package: zod
+    versions: "3"
+    scope: [clankerpedia]
+    reason: "@pierre/storage 1.17.1, its latest, depends on zod ^3.23.8, so zod 3 stays beside the app's zod 4."
+    revisit: When @pierre/storage releases on zod 4, or clankerpedia drops it.
+    advisories: [GHSA-mrhx-c7xc-m3w5]
+  - package: glob
+    versions: "13"
+    scope: [wtf]
+    reason: "@electron/asar 4.3.1, through @electron/packager, depends on glob ^13.0.2."
+    revisit: When wtf takes @electron/asar 4.3.4, which depends on glob ^14.0.2, through its @electron/packager bump.
+    advisories: [GHSA-3g3m-2fjr-6pw4]
+  - package: minimatch
+    versions: "10"
+    scope: [wtf, upup]
+    reason: "@electron/asar 4.3.1 in wtf and @tufjs/models 5.0.2 in upup (through sigstore) depend on minimatch ^10."
+    revisit: When wtf takes @electron/asar 4.3.4 and upup takes @tufjs/models 5.0.3, both on minimatch ^11.
+    advisories: [GHSA-g3hv-75wg-m249]
