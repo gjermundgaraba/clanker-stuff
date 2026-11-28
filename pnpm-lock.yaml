@@ -202,8 +202,8 @@ catalogs:
       specifier: 1.8.0
       version: 1.8.0
     xstate:
-      specifier: 6.0.0-beta.4
-      version: 6.0.0-beta.4
+      specifier: 6.0.0-beta.6
+      version: 6.0.0-beta.6
 
 overrides:
   '@earendil-works/pi-agent-core': 1.7.0
@@ -370,7 +370,7 @@ importers:
         version: 1.4.7
       xstate:
         specifier: 'catalog:'
-        version: 6.0.0-beta.4
+        version: 6.0.0-beta.6
     devDependencies:
       vite:
         specifier: 'catalog:'
@@ -555,7 +555,7 @@ importers:
         version: 1.4.7
       xstate:
         specifier: 'catalog:'
-        version: 6.0.0-beta.4
+        version: 6.0.0-beta.6
 
   pi/extensions/experimental/turn-recap:
     dependencies:
@@ -644,7 +644,7 @@ importers:
         version: 1.4.7
       xstate:
         specifier: 'catalog:'
-        version: 6.0.0-beta.4
+        version: 6.0.0-beta.6
     devDependencies:
       vite:
         specifier: 'catalog:'
@@ -3248,8 +3248,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  xstate@6.0.0-beta.4:
-    resolution: {integrity: sha512-sGFj6r5YOVqYepCtv1VVksodsFYMhAWKAvRGiK2/6sTJh9ZOZV8K27FESE+tMvpWE2tDRHsKHUbxny3adn/ZcA==}
+  xstate@6.0.0-beta.6:
+    resolution: {integrity: sha512-6LYHwgo57mF6hMB7sTmmJFiSpOaaKElN6BdM1IiqQ3C2abaZvxWQZTQd2PbaoAKMRLtVMdi4GwlMu2a4Gr2xuQ==}
     hasBin: true
 
   yaml@2.9.1:
@@ -5518,7 +5518,7 @@ snapshots:
 
   ws@8.23.0: {}
 
-  xstate@6.0.0-beta.4: {}
+  xstate@6.0.0-beta.6: {}
 
   yaml@2.9.1: {}
 
