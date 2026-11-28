@@ -109,5 +109,5 @@ Use these for broad or cross-cutting changes, README policy changes, shared code
 
 ## Dependencies
 
-- Dependabot keeps only the SHA-pinned GitHub Actions current. npm dependencies are left out of it on purpose: bump them by hand through the pnpm catalog in `pnpm-workspace.yaml`.
+- Dependabot keeps the SHA-pinned GitHub Actions and the evals runtime image's digest current, and CI's `pins` job runs pinact to check that every Action is pinned to a SHA its version comment names. npm dependencies are left out of Dependabot on purpose: bump them by hand through the pnpm catalog in `pnpm-workspace.yaml`.
 - `pnpm-workspace.yaml` names the `skills.dirs` that pnpm links Ultracite's skill into, because pnpm otherwise auto-detects an agent to link it for.

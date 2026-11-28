@@ -4,3 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+  # Dependabot reads Dockerfiles only in the directory it is given, not below it.
+  - package-ecosystem: docker
+    directory: /pi/evals/runtime
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
