@@ -110,4 +110,5 @@ Use these for broad or cross-cutting changes, README policy changes, shared code
 ## Dependencies
 
 - Dependabot keeps the SHA-pinned GitHub Actions and the evals runtime image's digest current, and CI's `pins` job runs pinact to check that every Action is pinned to a SHA its version comment names. npm dependencies are left out of Dependabot on purpose: bump them by hand through the pnpm catalog in `pnpm-workspace.yaml`.
+- `scripts/fleet/` watches the whole fleet of gjermundgaraba repositories, not only this one. `vp run fleet:osv` queries OSV for every package version in each repo's lockfiles: both documents of `pnpm-lock.yaml`, plus `uv.lock`, `Cargo.lock` and `go.mod`. It exits 3 when an advisory is not acknowledged in `scripts/fleet/holds.yaml`. A daily Amp schedule runs it and reports new advisories loudly. Acknowledging an advisory never hides it: it is still listed. Each hold names a package, its scope, the reason and when to revisit it.
 - `pnpm-workspace.yaml` names the `skills.dirs` that pnpm links Ultracite's skill into, because pnpm otherwise auto-detects an agent to link it for.
