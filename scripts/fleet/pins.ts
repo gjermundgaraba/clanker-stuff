@@ -6,6 +6,7 @@ import { Value } from "typebox/value";
 import { parse, parseAllDocuments } from "yaml";
 
 import { isInstalled } from "./lockfiles.ts";
+import { RangesSchema as Ranges } from "./registry.ts";
 import type { Snapshot } from "./repos.ts";
 
 export type PinSource = "npm" | "tool";
@@ -15,7 +16,6 @@ export interface Pin {
   readonly file: string;
   readonly source: PinSource;
   readonly name: string;
-  readonly spec: string;
   readonly current: string;
 }
 
@@ -39,8 +39,6 @@ export interface RepoPins {
   readonly own: readonly OwnPackage[];
 }
 
-const Ranges = Type.Optional(Type.Record(Type.String(), Type.String()));
-
 const PackageJsonSchema = Type.Object({
   dependencies: Ranges,
   devDependencies: Ranges,
@@ -52,9 +50,7 @@ const PackageJsonSchema = Type.Object({
     })
   ),
   name: Type.Optional(Type.String()),
-  optionalDependencies: Type.Optional(
-    Type.Record(Type.String(), Type.String())
-  ),
+  optionalDependencies: Ranges,
   packageManager: Type.Optional(Type.String()),
   private: Type.Optional(Type.Boolean()),
 });
@@ -236,7 +232,6 @@ const dockerfilePins = (snapshot: Snapshot, file: string): Pin[] =>
                 name: groups["name"],
                 repo: snapshot.repo,
                 source: "npm" as const,
-                spec: groups["version"],
               },
             ]
       )
@@ -275,7 +270,6 @@ const toolPin = (
   name,
   repo: snapshot.repo,
   source: "tool",
-  spec: version,
 });
 
 const toolchainPins = (snapshot: Snapshot): Pin[] =>
@@ -362,23 +356,19 @@ const manifestPins = (
         ? declared
         : catalogs.get(catalog === "" ? "default" : catalog)?.get(name);
 
-    const current =
-      resolved?.get(name) ??
-      (spec === undefined ? undefined : semver.minVersion(spec)?.version);
+    if (spec === undefined || !isRegistrySpec(spec)) {
+      continue;
+    }
 
-    if (
-      spec !== undefined &&
-      current !== undefined &&
-      isRegistrySpec(spec) &&
-      semver.valid(current) !== null
-    ) {
+    const current = resolved?.get(name) ?? semver.minVersion(spec)?.version;
+
+    if (current !== undefined && semver.valid(current) !== null) {
       pins.push({
         current,
         file: catalog === undefined ? file : workspaceFile,
         name,
         repo: snapshot.repo,
         source: "npm",
-        spec,
       });
     }
   }
@@ -397,7 +387,6 @@ const manifestPins = (
       name: "pnpm",
       repo: snapshot.repo,
       source: "npm",
-      spec: packageManager,
     });
   }
 

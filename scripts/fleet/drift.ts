@@ -67,10 +67,11 @@ const newest = (versions: readonly string[]) =>
 const candidates = (releases: readonly Release[], current: string) => {
   const since = releases.find(({ version }) => version === current)?.published;
 
-  return releases.flatMap(({ published, version }) =>
-    semver.prerelease(version, true) === null ||
-    (semver.prerelease(current, true) !== null &&
-      (since === undefined || published > since))
+  return releases.flatMap(({ deprecated, published, version }) =>
+    !deprecated &&
+    (semver.prerelease(version, true) === null ||
+      (semver.prerelease(current, true) !== null &&
+        (since === undefined || published > since)))
       ? [version]
       : []
   );
@@ -85,6 +86,11 @@ const latestFor = async (registry: Registry, pin: Pin) => {
   }
 
   const current = semver.coerce(pin.current)?.version;
+
+  if (current === undefined) {
+    return undefined;
+  }
+
   const releases = (await registry.toolReleases(pin.name)) ?? [];
 
   const coerced = releases.flatMap((release) => {
@@ -93,12 +99,8 @@ const latestFor = async (registry: Registry, pin: Pin) => {
     return version === undefined ? [] : [version];
   });
 
-  if (current === undefined) {
-    return undefined;
-  }
-
-  // Why: Node's odd majors are short-lived Current lines; a repo on one major
-  // moves within it, and a new major is a decision, not drift.
+  // Why: a repo moves within its Node major; a new Node major is a decision,
+  // not drift.
   return newest(
     pin.name === "node"
       ? coerced.filter(
@@ -119,11 +121,7 @@ const isNewer = (
     latest !== undefined &&
     left !== null &&
     right !== null &&
-    semver.gt(
-      latest.includes("-") ? latest : left,
-      current.includes("-") ? current : right,
-      true
-    )
+    semver.gt(left, right)
   );
 };
 
@@ -182,14 +180,14 @@ const ownBlockers = async (
     ];
 
     for (const { dependency, kind, range } of ranges) {
+      if (semver.validRange(range, LOOSE) === null) {
+        continue;
+      }
+
       const floor = semver.minVersion(range, true)?.version ?? "0.0.0";
       const latest = newest(await npmVersions(registry, dependency, floor));
 
-      if (
-        latest !== undefined &&
-        semver.validRange(range, LOOSE) !== null &&
-        semver.gtr(latest, range, LOOSE)
-      ) {
+      if (latest !== undefined && semver.gtr(latest, range, LOOSE)) {
         blockers.push({
           dependency,
           kind,
@@ -346,32 +344,29 @@ export const buildDriftReport = async ({
     waiting: [] as Drift[],
   }));
 
-  const heldItems = new Map<Hold, Drift[]>(holds.map((hold) => [hold, []]));
+  const heldItems = new Map<Hold, Drift[]>();
   const consumers: Drift[] = [];
 
   for (const drift of drifts) {
     const hold = holdFor(holds, drift);
 
     if (hold !== undefined) {
-      heldItems.get(hold)?.push(drift);
+      heldItems.set(hold, [...(heldItems.get(hold) ?? []), drift]);
 
-      const heldVersions = await npmVersions(
-        registry,
-        drift.name,
-        drift.current
-      );
+      const { versions } = hold;
 
-      const inRange =
-        hold.versions === undefined
-          ? undefined
-          : newest(
-              heldVersions.filter((version) =>
-                semver.satisfies(version, hold.versions ?? "", LOOSE)
-              )
-            );
+      if (drift.source === "npm" && versions !== undefined) {
+        const releases = await npmVersions(registry, drift.name, drift.current);
 
-      if (drift.source === "npm" && isNewer(inRange, drift.current)) {
-        consumers.push({ ...drift, latest: inRange });
+        const inRange = newest(
+          releases.filter((version) =>
+            semver.satisfies(version, versions, LOOSE)
+          )
+        );
+
+        if (isNewer(inRange, drift.current)) {
+          consumers.push({ ...drift, latest: inRange });
+        }
       }
 
       continue;
@@ -552,7 +547,7 @@ export const renderDriftReport = (report: DriftReport) => {
   ].join("\n");
 };
 
-export const fleetDriftReport = async (
+export const readFleet = async (
   cacheDir: string,
   holds: readonly Hold[],
   before?: Date
@@ -575,7 +570,7 @@ const main = async () => {
 
   const holds = loadHolds(values.holds);
 
-  const inputs = await fleetDriftReport(
+  const inputs = await readFleet(
     values["cache-dir"],
     holds,
     values.before === undefined ? undefined : new Date(values.before)

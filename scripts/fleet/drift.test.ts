@@ -1,10 +1,6 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import {
-  buildDriftReport,
-  fleetDriftReport,
-  renderDriftReport,
-} from "./drift.ts";
+import { buildDriftReport, readFleet, renderDriftReport } from "./drift.ts";
 import type { BuildOptions, DriftReport } from "./drift.ts";
 import { loadHolds } from "./holds.ts";
 import type { Registry } from "./registry.ts";
@@ -58,7 +54,7 @@ describe.runIf(PROVE)("the drift report on the morning of 28 Nov", () => {
     process.env["HOME"] = REAL_HOME;
 
     try {
-      inputs = await fleetDriftReport(DEFAULT_CACHE_DIR, holds, MORNING);
+      inputs = await readFleet(DEFAULT_CACHE_DIR, holds, MORNING);
     } finally {
       process.env["HOME"] = harnessHome;
     }

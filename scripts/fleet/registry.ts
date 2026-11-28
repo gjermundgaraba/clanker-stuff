@@ -5,7 +5,9 @@ import { Value } from "typebox/value";
 
 const NPM_REGISTRY = "https://registry.npmjs.org";
 
-const RangesSchema = Type.Optional(Type.Record(Type.String(), Type.String()));
+export const RangesSchema = Type.Optional(
+  Type.Record(Type.String(), Type.String())
+);
 
 const ManifestSchema = Type.Object({
   dependencies: RangesSchema,
@@ -24,6 +26,7 @@ const PackumentSchema = Type.Object({
 export interface Release {
   readonly version: string;
   readonly published: string;
+  readonly deprecated: boolean;
   readonly manifest: Manifest;
 }
 
@@ -119,9 +122,15 @@ export const createRegistry = (cutoff = new Date()): Registry => {
 
       return published !== undefined &&
         before(published) &&
-        manifest.deprecated === undefined &&
         semver.valid(version) !== null
-        ? [{ manifest, published, version }]
+        ? [
+            {
+              deprecated: manifest.deprecated !== undefined,
+              manifest,
+              published,
+              version,
+            },
+          ]
         : [];
     });
   });
