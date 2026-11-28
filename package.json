@@ -5,7 +5,9 @@
   "scripts": {
     "eval:frontier": "uv run --project pi/evals python -m pi_evals.frontier",
     "eval:scaling": "uv run --project pi/evals python -m pi_evals.scaling",
+    "fleet:drift": "node scripts/fleet/drift.ts",
     "fleet:osv": "node scripts/fleet/osv.ts",
+    "fleet:prove": "FLEET_PROVE=1 vp test --project unit scripts/fleet",
     "prepare": "vp config && effect-tsgo patch --no-typescript --oxlint --tsrs"
   },
   "devDependencies": {

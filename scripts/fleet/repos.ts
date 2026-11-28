@@ -50,7 +50,13 @@ const git = (gitDir: string, args: readonly string[]) =>
 
 // Why: each repo is read from its own bare clone, so a dirty or switched
 // checkout under ../repos never changes what is scanned.
-export const snapshotRepo = (repo: string, cacheDir: string): Snapshot => {
+// Why: `before` reads main as it stood at that time: its last first-parent
+// commit before it, so a past report sees the fleet as it was then.
+export const snapshotRepo = (
+  repo: string,
+  cacheDir: string,
+  before?: Date
+): Snapshot => {
   const gitDir = path.join(cacheDir, `${repo}.git`);
 
   if (existsSync(gitDir)) {
@@ -73,7 +79,22 @@ export const snapshotRepo = (repo: string, cacheDir: string): Snapshot => {
     ]);
   }
 
-  const commit = git(gitDir, ["rev-parse", "HEAD"]).trim();
+  const commit = git(
+    gitDir,
+    before === undefined
+      ? ["rev-parse", "HEAD"]
+      : [
+          "rev-list",
+          "-1",
+          "--first-parent",
+          `--before=${before.toISOString()}`,
+          "HEAD",
+        ]
+  ).trim();
+
+  if (commit === "") {
+    throw new Error(`${repo} has no commit before ${String(before)}`);
+  }
 
   const files = git(gitDir, ["ls-tree", "-r", "--name-only", commit])
     .split("\n")

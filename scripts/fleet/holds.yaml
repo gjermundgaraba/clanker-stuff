@@ -27,3 +27,41 @@ holds:
     reason: "@electron/asar 4.3.1 in wtf and @tufjs/models 5.0.2 in upup (through sigstore) depend on minimatch ^10."
     revisit: When wtf takes @electron/asar 4.3.4 and upup takes @tufjs/models 5.0.3, both on minimatch ^11.
     advisories: [GHSA-g3hv-75wg-m249]
+  - package: "@openai/codex"
+    versions: 0.166.0
+    scope: ["clanker-stuff:pi/evals/runtime/Dockerfile"]
+    reason: The evals image freezes the native Codex CLI for one evaluation series, so its calibration and measured runs compare like with like.
+    revisit: When a new native Codex evaluation series starts; AGENTS.md says to resolve the latest @openai/codex then.
+  - package: vitest
+    scope:
+      - clanker-stuff
+      - clankerbox
+      - clankercreds
+      - clankerhands
+      - clankermem
+      - clankerpedia
+      - clankersuite
+      - clankerusage
+      - durable-clanker
+      - durable-effect-streams
+      - effect-actions
+      - effect-domain
+      - effect-durable-streams
+      - garaba-home
+      - garaba-home-deployer
+      - strata
+      - terminus-mcp
+      - upup
+      - wtf
+    reason: vite-plus pins vitest exactly, so vitest moves only when vite-plus releases on a newer one. clankermux has no vite-plus and is left out on purpose.
+    revisit: With each vite-plus release.
+  - package: effect
+    versions: 4.1.4
+    scope: ["garaba-home:pnpm-lock.yaml"]
+    reason: The apps beta (0.0.1-beta.148) depends on effect 4.1.4 exactly, so the lockfile keeps 4.1.4 beside the catalog's effect.
+    revisit: When an apps beta moves its effect pin.
+  - package: solid-js
+    versions: "1"
+    scope: [upup]
+    reason: "@opentui/solid 0.9.9, its latest, peers solid-js ^1.9.12, so solid-js 2 waits; 1.x releases still move."
+    revisit: When @opentui/solid supports solid-js 2.
