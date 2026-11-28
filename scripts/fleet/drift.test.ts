@@ -18,11 +18,6 @@ const MORNING = new Date("2026-11-28T14:00:00Z");
 
 const REPORT_TIMEOUT = 600_000;
 
-// Why: the test harness points HOME at a temporary directory, which hides
-// git's credentials for the private repos; it is read here, before the harness
-// hooks run, and restored while the fleet is fetched.
-const REAL_HOME = process.env["HOME"];
-
 const withOxlintPeer = (registry: Registry, range: string): Registry => ({
   ...registry,
   releases: async (name) => {
@@ -49,15 +44,7 @@ describe.runIf(PROVE)("the drift report on the morning of 28 Nov", () => {
   let report: DriftReport;
 
   beforeAll(async () => {
-    const harnessHome = process.env["HOME"];
-
-    process.env["HOME"] = REAL_HOME;
-
-    try {
-      inputs = await readFleet(DEFAULT_CACHE_DIR, holds, MORNING);
-    } finally {
-      process.env["HOME"] = harnessHome;
-    }
+    inputs = await readFleet(DEFAULT_CACHE_DIR, holds, MORNING);
 
     report = await buildDriftReport({ ...inputs, holds });
   }, REPORT_TIMEOUT);
