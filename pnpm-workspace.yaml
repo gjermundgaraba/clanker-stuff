@@ -34,7 +34,7 @@ catalog:
   "@earendil-works/pi-telemetry": 1.7.0
   "@earendil-works/pi-tui": 1.7.0
   "@effect/tsgo": 0.74.1
-  "@types/node": 26.6.6
+  "@types/node": 26.6.11
   typebox: 1.4.7
   typescript: 7.0.2
   ultracite: 8.3.1
