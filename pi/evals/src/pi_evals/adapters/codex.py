@@ -122,7 +122,7 @@ def load_codex_compactions(session_dir: Path) -> list[dict[str, Any]]:
 
     completed_segment = -1
     compactions: list[dict[str, Any]] = []
-    for path in sorted(session_dir.glob("rollout-*.jsonl")):
+    for path in sorted(session_dir.rglob("rollout-*.jsonl")):
         for event in read_jsonl_objects(path):
             payload = event.get("payload")
             if (
@@ -149,7 +149,7 @@ def load_codex_turn_contexts(session_dir: Path) -> list[dict[str, Any]]:
     return [
         {"model": record.get("payload", {}).get("model"),
          "effort": record.get("payload", {}).get("effort")}
-        for path in sorted(session_dir.glob("rollout-*.jsonl"))
+        for path in sorted(session_dir.rglob("rollout-*.jsonl"))
         for record in read_jsonl_objects(path)
         if record.get("type") == "turn_context"
     ]
@@ -203,7 +203,7 @@ class CodexEval(Codex):
     async def install(self, environment: BaseEnvironment) -> None:
         if self._version is None:
             raise ValueError("CodexEval requires a pinned Codex version")
-        if not await self._installed_codex_satisfies_version(environment):
+        if not await self.is_requested_version_installed(environment):
             raise RuntimeError(
                 f"evaluation image does not contain Codex {self._version}"
             )
@@ -451,10 +451,7 @@ class CodexEval(Codex):
 
     @override
     def populate_context_post_run(self, context: AgentContext) -> None:
-        session_dir = self._get_session_dir()
-        if session_dir is None:
-            raise ValueError("Codex produced no durable session")
-        trajectory = self._convert_events_to_trajectory(session_dir)
+        trajectory = self.convert_trajectory(self.logs_dir)
         if trajectory is None:
             raise ValueError("Codex produced no trajectory")
         (self.logs_dir / "trajectory.json").write_text(
