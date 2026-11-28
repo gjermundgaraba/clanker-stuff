@@ -42,9 +42,15 @@ export interface Snapshot {
   readonly read: (file: string) => string;
 }
 
+// Why: lazy blob reads from partial clones fetch from GitHub, and git finds
+// its credentials through ~/.gitconfig; using the account's own home keeps a
+// caller's HOME redirect, such as the test harness's, from breaking a read.
+const gitEnv = () => ({ ...process.env, HOME: os.userInfo().homedir });
+
 const git = (gitDir: string, args: readonly string[]) =>
   execFileSync("git", ["--git-dir", gitDir, ...args], {
     encoding: "utf-8",
+    env: gitEnv(),
     maxBuffer: 256 * 1024 * 1024,
   });
 
@@ -69,14 +75,18 @@ export const snapshotRepo = (
     ]);
   } else {
     mkdirSync(cacheDir, { recursive: true });
-    execFileSync("git", [
-      "clone",
-      "--quiet",
-      "--bare",
-      "--filter=blob:none",
-      `https://github.com/${OWNER}/${repo}`,
-      gitDir,
-    ]);
+    execFileSync(
+      "git",
+      [
+        "clone",
+        "--quiet",
+        "--bare",
+        "--filter=blob:none",
+        `https://github.com/${OWNER}/${repo}`,
+        gitDir,
+      ],
+      { env: gitEnv() }
+    );
   }
 
   const commit = git(
