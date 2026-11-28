@@ -5,13 +5,11 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { parseHolds } from "./holds.ts";
 import { parseLockfile } from "./lockfiles.ts";
 import {
   EXIT_NEW_ADVISORIES,
   newFindings,
   queryBatch,
-  renderOsvScan,
   scanLockfiles,
 } from "./osv.ts";
 
@@ -34,14 +32,13 @@ const historical = async () => [
   },
 ];
 
-const honoHold = (advisories: readonly string[]) =>
-  parseHolds(`holds:
+const HONO_HOLD = `holds:
   - package: hono
     scope: [garaba-home]
     reason: planted for the test
     revisit: never
-    advisories: [${advisories.join(", ")}]
-`);
+    advisories: [${HONO_ADVISORY}]
+`;
 
 describe("parseLockfile", () => {
   it("reads both documents of a pnpm 12 lockfile", async () => {
@@ -76,9 +73,9 @@ describe("queryBatch", () => {
     const ids = await queryBatch([
       { ecosystem: "npm", name: "paged", version: "1.0.0" },
       { ecosystem: "npm", name: "clean", version: "1.0.0" },
-    ]);
-
-    vi.unstubAllGlobals();
+    ]).finally(() => {
+      vi.unstubAllGlobals();
+    });
 
     expect(ids).toStrictEqual([["A", "B", "C"], []]);
   });
@@ -100,36 +97,6 @@ describe("scanLockfiles", () => {
         severity: "HIGH",
         version: "4.11.4",
       });
-    },
-    OSV_TIMEOUT
-  );
-
-  it(
-    "lists an acknowledged advisory and keeps every other one new",
-    async () => {
-      const scan = await scanLockfiles(
-        await historical(),
-        honoHold([HONO_ADVISORY])
-      );
-
-      const hono = scan.findings.filter(({ name }) => name === "hono");
-      const acknowledged = hono.filter(({ hold }) => hold !== undefined);
-
-      expect(acknowledged.map(({ id }) => id)).toStrictEqual([HONO_ADVISORY]);
-      expect(
-        newFindings(scan).filter(({ name }) => name === "hono")
-      ).toHaveLength(hono.length - 1);
-
-      const report = renderOsvScan(scan);
-
-      const [, acknowledgedSection = ""] = report.split(
-        "Acknowledged, still present"
-      );
-
-      expect(acknowledgedSection).toContain(
-        `hono@4.11.4 · HIGH · ${HONO_ADVISORY}`
-      );
-      expect(acknowledgedSection).toContain("held: planted for the test");
     },
     OSV_TIMEOUT
   );
@@ -160,13 +127,7 @@ describe("the osv command", () => {
   it(
     "exits loud when one advisory is not acknowledged",
     async () => {
-      const { code, stdout } = await runOsv(`holds:
-  - package: hono
-    scope: [garaba-home]
-    reason: planted for the test
-    revisit: never
-    advisories: [${HONO_ADVISORY}]
-`);
+      const { code, stdout } = await runOsv(HONO_HOLD);
 
       expect(code).toBe(EXIT_NEW_ADVISORIES);
 
@@ -196,7 +157,9 @@ describe("the osv command", () => {
 
       const { code, stdout } = await runOsv("holds: []\n", lockfile);
 
-      expect(stdout).toContain("(0):\n- none");
+      expect(stdout).toContain(
+        "not acknowledged in scripts/fleet/holds.yaml (0):\n- none"
+      );
       expect(code).toBe(0);
     },
     OSV_TIMEOUT

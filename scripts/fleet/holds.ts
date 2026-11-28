@@ -6,7 +6,7 @@ import type { Static } from "typebox";
 import { Value } from "typebox/value";
 import { parse } from "yaml";
 
-export const HOLDS_FILE = path.join(import.meta.dirname, "holds.yaml");
+const HOLDS_FILE = path.join(import.meta.dirname, "holds.yaml");
 
 const HoldSchema = Type.Object(
   {

@@ -35,10 +35,8 @@ export interface Finding {
   readonly name: string;
   readonly version: string;
   readonly id: string;
-  readonly aliases: readonly string[];
   readonly severity: string;
   readonly fixed: string | undefined;
-  readonly summary: string;
   readonly hold: Hold | undefined;
 }
 
@@ -89,7 +87,6 @@ const VulnSchema = Type.Object({
   severity: Type.Optional(
     Type.Array(Type.Object({ score: Type.String(), type: Type.String() }))
   ),
-  summary: Type.Optional(Type.String()),
 });
 
 type OsvVuln = Static<typeof VulnSchema>;
@@ -110,13 +107,12 @@ const fetchJson = async (url: string, body?: unknown): Promise<unknown> => {
     throw new Error(`OSV ${url} answered ${String(response.status)}`);
   }
 
-  const json: unknown = await response.json();
-
-  return json;
+  return await response.json();
 };
 
 interface PendingQuery {
-  readonly index: number;
+  readonly dependency: Dependency;
+  readonly ids: string[];
   readonly pageToken: string | undefined;
 }
 
@@ -125,12 +121,13 @@ interface PendingQuery {
 export const queryBatch = async (
   dependencies: readonly Dependency[]
 ): Promise<string[][]> => {
-  const ids = dependencies.map((): string[] => []);
-
-  let pending: PendingQuery[] = dependencies.map((_, index) => ({
-    index,
+  const queries: PendingQuery[] = dependencies.map((dependency) => ({
+    dependency,
+    ids: [],
     pageToken: undefined,
   }));
+
+  let pending = queries;
 
   while (pending.length > 0) {
     const next: PendingQuery[] = [];
@@ -138,19 +135,15 @@ export const queryBatch = async (
     for (let start = 0; start < pending.length; start += BATCH_SIZE) {
       const batch = pending.slice(start, start + BATCH_SIZE);
 
-      const queries = batch.map(({ index, pageToken }) => {
-        const dependency = dependencies[index];
-
-        return {
-          package: { ecosystem: dependency?.ecosystem, name: dependency?.name },
-          version: dependency?.version,
-          ...(pageToken === undefined ? {} : { page_token: pageToken }),
-        };
-      });
+      const body = batch.map(({ dependency, pageToken }) => ({
+        package: { ecosystem: dependency.ecosystem, name: dependency.name },
+        version: dependency.version,
+        ...(pageToken === undefined ? {} : { page_token: pageToken }),
+      }));
 
       const { results } = Value.Parse(
         BatchResponseSchema,
-        await fetchJson(`${OSV_API}/querybatch`, { queries })
+        await fetchJson(`${OSV_API}/querybatch`, { queries: body })
       );
 
       if (results.length !== batch.length) {
@@ -159,18 +152,13 @@ export const queryBatch = async (
         );
       }
 
-      for (const [position, result] of results.entries()) {
-        const query = batch[position];
+      for (const [position, query] of batch.entries()) {
+        const result = results[position] ?? {};
 
-        if (query !== undefined) {
-          ids[query.index]?.push(...(result.vulns ?? []).map(({ id }) => id));
+        query.ids.push(...(result.vulns ?? []).map(({ id }) => id));
 
-          if (result.next_page_token !== undefined) {
-            next.push({
-              index: query.index,
-              pageToken: result.next_page_token,
-            });
-          }
+        if (result.next_page_token !== undefined) {
+          next.push({ ...query, pageToken: result.next_page_token });
         }
       }
     }
@@ -178,7 +166,7 @@ export const queryBatch = async (
     pending = next;
   }
 
-  return ids;
+  return queries.map(({ ids }) => ids);
 };
 
 interface Pep440Part {
@@ -403,7 +391,6 @@ export const scanLockfiles = async (
         if (files.length > 0) {
           findings.push({
             ...dependency,
-            aliases,
             files: files.toSorted(),
             fixed: fixedVersion(vuln, dependency),
             hold: acknowledgingHold(holds, repo, files, dependency, [
@@ -413,7 +400,6 @@ export const scanLockfiles = async (
             id: vuln.id,
             repo,
             severity: severityOf(vuln, vulns),
-            summary: vuln.summary ?? "",
           });
         }
       }
@@ -489,7 +475,6 @@ const localLockfile = (entry: string): Lockfile => {
 const main = async () => {
   const { values } = parseArgs({
     options: {
-      before: { type: "string" },
       "cache-dir": { default: DEFAULT_CACHE_DIR, type: "string" },
       holds: { type: "string" },
       lockfile: { multiple: true, type: "string" },
@@ -500,14 +485,7 @@ const main = async () => {
 
   const snapshots =
     values.lockfile === undefined
-      ? FLEET.map((repo) =>
-          snapshotRepo(repo, {
-            cacheDir: values["cache-dir"],
-            ...(values.before === undefined
-              ? {}
-              : { before: new Date(values.before) }),
-          })
-        )
+      ? FLEET.map((repo) => snapshotRepo(repo, values["cache-dir"]))
       : [];
 
   const lockfiles =

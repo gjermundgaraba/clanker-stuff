@@ -48,17 +48,9 @@ const git = (gitDir: string, args: readonly string[]) =>
     maxBuffer: 256 * 1024 * 1024,
   });
 
-export interface SnapshotOptions {
-  readonly cacheDir: string;
-  readonly before?: Date;
-}
-
 // Why: each repo is read from its own bare clone, so a dirty or switched
 // checkout under ../repos never changes what is scanned.
-export const snapshotRepo = (
-  repo: string,
-  { before, cacheDir }: SnapshotOptions
-): Snapshot => {
+export const snapshotRepo = (repo: string, cacheDir: string): Snapshot => {
   const gitDir = path.join(cacheDir, `${repo}.git`);
 
   if (existsSync(gitDir)) {
@@ -81,22 +73,7 @@ export const snapshotRepo = (
     ]);
   }
 
-  const commit = git(
-    gitDir,
-    before === undefined
-      ? ["rev-parse", "HEAD"]
-      : [
-          "rev-list",
-          "-1",
-          "--first-parent",
-          `--before=${before.toISOString()}`,
-          "HEAD",
-        ]
-  ).trim();
-
-  if (commit === "") {
-    throw new Error(`${repo} has no commit before ${before?.toISOString()}`);
-  }
+  const commit = git(gitDir, ["rev-parse", "HEAD"]).trim();
 
   const files = git(gitDir, ["ls-tree", "-r", "--name-only", commit])
     .split("\n")

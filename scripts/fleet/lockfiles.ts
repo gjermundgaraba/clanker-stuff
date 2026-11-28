@@ -56,15 +56,13 @@ const pnpmPackages = (file: string, text: string): Dependency[] =>
       throw new Error(`${file} does not parse: ${error.message}`);
     }
 
-    return ["packages", "snapshots"].flatMap((section) =>
-      mapKeys(document.get(section)).flatMap((key) => {
-        const split = splitPnpmKey(key);
+    return mapKeys(document.get("packages")).flatMap((key) => {
+      const split = splitPnpmKey(key);
 
-        return split !== undefined && SEMVER_PREFIX.test(split.version)
-          ? [{ ecosystem: "npm" as const, ...split }]
-          : [];
-      })
-    );
+      return split !== undefined && SEMVER_PREFIX.test(split.version)
+        ? [{ ecosystem: "npm" as const, ...split }]
+        : [];
+    });
   });
 
 interface TomlPackage {
