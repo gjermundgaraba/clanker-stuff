@@ -27,7 +27,9 @@ const PI_PROVIDED = new Set([
 
 const ROOT_PACKAGE_NAME = "clanker-stuff";
 
-const EXPECTED_NODE_ENGINE = ">=26.13.1";
+const NODE_VERSION = readFileSync(".node-version", "utf-8").trim();
+
+const EXPECTED_NODE_ENGINE = `>=${NODE_VERSION}`;
 
 const EXPECTED_PACKAGE_MANAGER = "pnpm";
 
@@ -174,6 +176,21 @@ for (const { dir, packageJson: pkg, packageJsonPath } of workspacePackages) {
       errors.push(
         `${label}: evaluation runtime needs its Dockerfile and parent README`
       );
+    } else {
+      const nodeTags = [
+        ...readFileSync(path.join(dir, "Dockerfile"), "utf-8").matchAll(
+          /^FROM node:(?<tag>[^\s@]+)/gmu
+        ),
+      ].map((match) => match.groups?.["tag"]);
+
+      if (
+        nodeTags.length === 0 ||
+        nodeTags.some((tag) => tag?.split("-")[0] !== NODE_VERSION)
+      ) {
+        errors.push(
+          `${label}: Dockerfile must build FROM node:${NODE_VERSION}, the version in .node-version`
+        );
+      }
     }
 
     for (const [name, version] of Object.entries(pkg.dependencies ?? {})) {
