@@ -6,10 +6,13 @@ const evalTaskStartingWorkspaces = "pi/evals/suites/*/tasks/**/environment/**";
 
 const verbatimSecurityAudit = "skills/security-audit/**";
 
+const verbatimFleetFixtures = "scripts/fleet/fixtures/**";
+
 export const ignorePatterns = [
   thirdPartyEvalRuns,
   evalTaskStartingWorkspaces,
   verbatimSecurityAudit,
+  verbatimFleetFixtures,
 ];
 
 export default config({
