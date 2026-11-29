@@ -26,7 +26,7 @@ Review the completed work package and simplify its implementation without changi
 
 - Remove abstractions that have no clear responsibility or do not reduce real complexity.
 - Inline trivial helpers, wrappers, adapters, and pass-through layers when they obscure rather than clarify behavior.
-- Remove duplicated logic and put shared behavior at the appropriate existing layer.
+- Remove duplicated logic and put shared behavior at the appropriate existing layer. That includes a parallel path the work package built beside an existing one (see the `architecture` skill).
 - Remove speculative flexibility, configuration, extension points, and generic machinery that have no current requirement.
 - Remove speculative defensive programming inside trusted code. Validate at real trust boundaries; rely on types and established invariants internally.
 - Do not keep fallback behavior for states that should be impossible, or special-case branches, state, and tests added only for unlikely corner cases outside a hard boundary (see the `architecture` skill). Prefer fixing the invariant or accepting the harmless outcome of the simpler design.
