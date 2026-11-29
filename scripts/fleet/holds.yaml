@@ -15,18 +15,6 @@ holds:
     reason: "@pierre/storage 1.17.1, its latest, depends on zod ^3.23.8, so zod 3 stays beside the app's zod 4."
     revisit: When @pierre/storage releases on zod 4, or clankerpedia drops it.
     advisories: [GHSA-mrhx-c7xc-m3w5]
-  - package: glob
-    versions: "13"
-    scope: [wtf]
-    reason: "@electron/asar 4.3.1, through @electron/packager, depends on glob ^13.0.2."
-    revisit: When wtf takes @electron/asar 4.3.4, which depends on glob ^14.0.2, through its @electron/packager bump.
-    advisories: [GHSA-3g3m-2fjr-6pw4]
-  - package: minimatch
-    versions: "10"
-    scope: [wtf, upup]
-    reason: "@electron/asar 4.3.1 in wtf and @tufjs/models 5.0.2 in upup (through sigstore) depend on minimatch ^10."
-    revisit: When wtf takes @electron/asar 4.3.4 and upup takes @tufjs/models 5.0.3, both on minimatch ^11.
-    advisories: [GHSA-g3hv-75wg-m249]
   - package: "@openai/codex"
     versions: 0.166.0
     scope: ["clanker-stuff:pi/evals/runtime/Dockerfile"]
