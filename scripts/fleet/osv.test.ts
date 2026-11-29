@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -15,9 +15,11 @@ import {
 
 // Why: garaba-home's lockfile at a425c7a, the commit before 6cb5809 (its PR
 // #5), still had hono 4.11.4, which a working scanner has to catch.
+// Why: not named pnpm-lock.yaml, so GitHub's dependency graph does not raise
+// Dependabot alerts for a file that must stay vulnerable.
 const HISTORICAL_LOCKFILE = path.join(
   import.meta.dirname,
-  "fixtures/garaba-home-a425c7a/pnpm-lock.yaml"
+  "fixtures/garaba-home-a425c7a/pnpm-lock.fixture.yaml"
 );
 
 const HONO_ADVISORY = "GHSA-q5qw-h33p-qvwr";
@@ -105,8 +107,10 @@ describe("scanLockfiles", () => {
 const runOsv = async (holds: string, lockfile = HISTORICAL_LOCKFILE) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "fleet-osv-"));
   const holdsFile = path.join(directory, "holds.yaml");
+  const lockfileNamedForParser = path.join(directory, "pnpm-lock.yaml");
 
   await writeFile(holdsFile, holds);
+  await copyFile(lockfile, lockfileNamedForParser);
 
   const { status, stdout } = spawnSync(
     process.execPath,
@@ -115,7 +119,7 @@ const runOsv = async (holds: string, lockfile = HISTORICAL_LOCKFILE) => {
       "--holds",
       holdsFile,
       "--lockfile",
-      `garaba-home=${lockfile}`,
+      `garaba-home=${lockfileNamedForParser}`,
     ],
     { encoding: "utf-8" }
   );
