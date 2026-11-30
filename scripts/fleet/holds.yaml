@@ -48,6 +48,11 @@ holds:
     scope: ["garaba-home:pnpm-lock.yaml"]
     reason: The apps beta (0.0.1-beta.148) depends on effect 4.1.4 exactly, so the lockfile keeps 4.1.4 beside the catalog's effect.
     revisit: When an apps beta moves its effect pin.
+  - package: apps
+    versions: "<2.0.0-0"
+    scope: [garaba-home]
+    reason: "apps 2.0 (the `next` tag, 2.0.0-next.0 to next.3 published 27–30 Nov with no repository in its metadata) is a different framework under the same name, not a newer beta: it drops apps/host, apps/mcp, apps/operations/approval, apps/contracts, apps/client and apps/effect, which garaba-home's executor-apps import. It also makes effect an exact 4.1.6 peer, so taking it would move the effect 4.1.4 hold to a 4.1.6 pin, not lift it. Newer 0.0.1 betas still move."
+    revisit: When 2.0 leaves `next`, its effect peer reaches the fleet's effect, and an Executor server release that serves 2.0 apps exists. Then it is a garaba-home migration with Gjermund's decision, not a drift move.
   - package: solid-js
     versions: "1"
     scope: [upup]

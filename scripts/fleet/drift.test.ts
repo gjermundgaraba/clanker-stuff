@@ -193,3 +193,108 @@ describe.runIf(PROVE)("the drift report on the morning of 28 Nov", () => {
     REPORT_TIMEOUT
   );
 });
+
+// Why: the first weekly report, on 30 Nov, listed `apps` 0.0.1-beta.148 →
+// 2.0.0-next.3, a rewrite on another dist-tag, as a routine move. A pin on a
+// pre-release line must follow its own track, and must still follow it.
+const REPORT_30_NOV = new Date("2026-11-30T06:02:41Z");
+
+const withRelease = (
+  registry: Registry,
+  name: string,
+  version: string
+): Registry => ({
+  ...registry,
+  releases: async (wanted) => {
+    const releases = (await registry.releases(wanted)) ?? [];
+
+    const [last] = releases.toSorted((a, b) =>
+      b.published.localeCompare(a.published)
+    );
+
+    return wanted === name && last !== undefined
+      ? [
+          ...releases,
+          {
+            deprecated: false,
+            manifest: { ...last.manifest, version },
+            published: "2026-11-30T06:00:00.000Z",
+            version,
+          },
+        ]
+      : releases;
+  },
+});
+
+describe.runIf(PROVE)("the drift report on the morning of 30 Nov", () => {
+  // Why: without the apps hold, so these test the comparison, not the hold.
+  const holds = loadHolds().filter(({ package: name }) => name !== "apps");
+  let inputs: Omit<BuildOptions, "holds">;
+  let report: DriftReport;
+
+  beforeAll(async () => {
+    inputs = await readFleet(DEFAULT_CACHE_DIR, holds, REPORT_30_NOV);
+
+    report = await buildDriftReport({ ...inputs, holds });
+  }, REPORT_TIMEOUT);
+
+  it("does not move the apps beta onto the 2.0 next line", () => {
+    expect(
+      report.consumers.filter(({ name }) => name === "apps")
+    ).toStrictEqual([]);
+  });
+
+  it("still follows the @ampcode/plugin dated snapshots", () => {
+    expect(report.consumers).toContainEqual(
+      expect.objectContaining({
+        current: "0.0.0-20261127001236-g46bc8e0",
+        latest: "0.0.0-20261130001456-g2ce7ea8",
+        name: "@ampcode/plugin",
+        repo: "clankerhands",
+      })
+    );
+  });
+
+  it.each([
+    ["apps", "0.0.1-beta.148", "0.0.1-beta.149"],
+    ["xstate", "6.0.0-beta.6", "6.0.0-beta.7"],
+    ["xstate", "6.0.0-beta.6", "6.0.0-rc.1"],
+    ["xstate", "6.0.0-beta.6", "6.0.0"],
+    ["xstate", "6.0.0-beta.6", "7.0.0"],
+  ])(
+    "still names a new %s release on its track: %s → %s",
+    async (name, current, version) => {
+      const built = await buildDriftReport({
+        ...inputs,
+        holds: loadHolds(),
+        registry: withRelease(inputs.registry, name, version),
+      });
+
+      expect(built.consumers).toContainEqual(
+        expect.objectContaining({ current, latest: version, name })
+      );
+    },
+    REPORT_TIMEOUT
+  );
+
+  it(
+    "holds a stable apps 2.0 in garaba-home, with its reason",
+    async () => {
+      const built = await buildDriftReport({
+        ...inputs,
+        holds: loadHolds(),
+        registry: withRelease(inputs.registry, "apps", "2.0.0"),
+      });
+
+      const apps = built.held.find(({ hold }) => hold.package === "apps");
+
+      expect(apps?.items).toContainEqual(
+        expect.objectContaining({ current: "0.0.1-beta.148", latest: "2.0.0" })
+      );
+      expect(
+        built.consumers.filter(({ name }) => name === "apps")
+      ).toStrictEqual([]);
+    },
+    REPORT_TIMEOUT
+  );
+});
