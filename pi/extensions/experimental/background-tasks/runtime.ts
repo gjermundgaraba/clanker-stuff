@@ -157,12 +157,6 @@ export class TaskRuntime {
       throw invalidArguments(startSchema, params, "task_start");
     }
 
-    if (ctx.mode === "print" || ctx.mode === "json") {
-      throw new Error(
-        "Background tasks require a live TUI or RPC session; print mode exits when its prompt ends."
-      );
-    }
-
     const origin = ctx.sessionManager.getLeafId();
 
     if (origin === null || origin === "") {

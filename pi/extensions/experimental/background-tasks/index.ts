@@ -15,6 +15,12 @@ export default function backgroundTasks(pi: ExtensionAPI): void {
     },
   });
   pi.on("session_start", (_event, ctx) => {
+    if (ctx.mode !== "tui" && ctx.mode !== "rpc") {
+      registerTaskTools(pi, runtime, "hidden");
+
+      return;
+    }
+
     runtime.startSession(ctx);
   });
   pi.on("agent_settled", (event) => {

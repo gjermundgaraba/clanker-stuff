@@ -28,9 +28,6 @@ interface LiveWait {
   readonly stop: () => void;
 }
 
-const outlivesPrompt = (ctx: ExtensionContext): boolean =>
-  ctx.mode === "tui" || ctx.mode === "rpc";
-
 export class WaitRuntime {
   private readonly pi: ExtensionAPI;
   private readonly waits = new Map<string, LiveWait>();
@@ -50,11 +47,6 @@ export class WaitRuntime {
 
   startSession(ctx: ExtensionContext): void {
     this.ctx = ctx;
-
-    if (!outlivesPrompt(ctx)) {
-      return;
-    }
-
     const owner = ctx.sessionManager.getSessionId();
 
     for (const wait of liveWaitsAcrossBranches(
@@ -80,12 +72,6 @@ export class WaitRuntime {
   }
 
   open(request: StartRequest, ctx: ExtensionContext): WaitRow {
-    if (!outlivesPrompt(ctx)) {
-      throw new Error(
-        "Waits need a live TUI or RPC session; print and JSON runs end with their prompt."
-      );
-    }
-
     const wait: Opened = {
       id: `w_${randomBytes(4).toString("hex")}`,
       owner: ctx.sessionManager.getSessionId(),

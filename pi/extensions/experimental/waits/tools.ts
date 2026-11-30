@@ -20,10 +20,12 @@ export const listText = (rows: readonly WaitRow[]): string =>
 
 export const registerWaitTools = (
   pi: ExtensionAPI,
-  runtime: WaitRuntime
+  runtime: WaitRuntime,
+  exposure: "direct" | "hidden" = "direct"
 ): void => {
   pi.registerTool({
     name: "wait_start",
+    exposure,
     label: "Start wait",
     description:
       "Wait for a shell condition without blocking. It is checked now and then on an interval; when it exits 0, or the wait expires first, you are woken once. Survives /reload, /tree, quitting and relaunching this session, and a killed Pi; /new, fork and clone do not inherit it.",
@@ -49,6 +51,7 @@ export const registerWaitTools = (
   });
   pi.registerTool({
     name: "wait_list",
+    exposure,
     label: "List waits",
     description:
       "List this session's live waits: each one's state, last check result, label and ID.",
@@ -64,6 +67,7 @@ export const registerWaitTools = (
   });
   pi.registerTool({
     name: "wait_cancel",
+    exposure,
     label: "Cancel wait",
     description: "Cancel a live wait so it never wakes you.",
     parameters: Type.Object(

@@ -23,6 +23,12 @@ export default function waits(pi: ExtensionAPI): void {
     },
   });
   pi.on("session_start", (_event, ctx) => {
+    if (ctx.mode !== "tui" && ctx.mode !== "rpc") {
+      registerWaitTools(pi, runtime, "hidden");
+
+      return;
+    }
+
     runtime.startSession(ctx);
   });
   pi.on("agent_settled", () => {

@@ -42,7 +42,7 @@ Waits belong to the session, not to a branch: the journal is read across the who
 | `/resume` to the session | Resume |
 | `/tree` | No change: an ended wait stays ended on every branch |
 | `/new`, fork, clone | Nothing is inherited: a copied `waits:opened` names its original session |
-| Print or JSON run | Refuses `wait_start` and resumes nothing, since the run ends with its prompt |
+| Print or JSON run | Hides the wait tools and resumes nothing, since the run ends with its prompt |
 
 ## Delivery
 
