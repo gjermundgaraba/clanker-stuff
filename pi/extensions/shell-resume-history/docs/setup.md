@@ -1,8 +1,8 @@
 # Shell setup
 
-The shell hook creates a private inbox for each interactive shell instance. Pi records the session path there on exit, and the same shell quotes it for history before displaying the next prompt.
+The shell hook creates a private inbox for each interactive shell instance. Pi records the resolved agent directory and session path there on exit, and the same shell quotes both for history before displaying the next prompt.
 
-The command is `pi --session <session file>`. Pi opens a session file in the session's own project directory, so the command resumes it from any shell directory.
+The command is `pi --agent-dir <agent directory> --session <session file>`. It keeps the original profile even when the invoking environment changes. It does not replay other launch flags such as `--tools`. Pi opens a session file in the session's own project directory, so the command resumes it from any shell directory.
 
 Each nested shell receives its own inbox. Re-sourcing the hook in the same shell reuses that shell's existing inbox.
 

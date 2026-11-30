@@ -22,9 +22,13 @@ function __pi_shell_resume_history_drain --on-event fish_prompt
         return 0
     end
 
-    for message in "$PI_SHELL_RESUME_HISTORY_DIR"/*.session-path
-        if read --null -l session_file <"$message"; and test -n "$session_file"
-            builtin history append -- "pi --session "(string escape -- "$session_file")
+    for message in "$PI_SHELL_RESUME_HISTORY_DIR"/*.resume-paths
+        set -l agent_dir
+        set -l session_file
+        if begin
+                read --null agent_dir; and read --null session_file
+            end <"$message"; and test -n "$agent_dir"; and test -n "$session_file"
+            builtin history append -- "pi --agent-dir "(string escape -- "$agent_dir")" --session "(string escape -- "$session_file")
             or continue
         end
         command rm -f -- "$message"

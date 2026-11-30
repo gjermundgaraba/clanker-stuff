@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type {
   ExtensionContext,
   SessionShutdownEvent,
@@ -14,15 +15,19 @@ export const enqueueResumeHistory = async (
   inbox: string,
   sessionFile: string
 ): Promise<void> => {
-  const name = `${Date.now()}-${randomUUID()}.session-path`;
+  const name = `${Date.now()}-${randomUUID()}.resume-paths`;
   const finalPath = path.join(inbox, name);
   const temporaryPath = path.join(inbox, `.${name}.tmp`);
 
-  await writeFile(temporaryPath, `${sessionFile}\0`, {
-    encoding: "utf-8",
-    flag: "wx",
-    mode: 0o600,
-  });
+  await writeFile(
+    temporaryPath,
+    `${path.resolve(getAgentDir())}\0${sessionFile}\0`,
+    {
+      encoding: "utf-8",
+      flag: "wx",
+      mode: 0o600,
+    }
+  );
   await rename(temporaryPath, finalPath);
 };
 

@@ -31,7 +31,7 @@ describe("resume command", () => {
       PI_CODING_AGENT_DIR: agentDir,
     });
 
-    return { cwd, inbox, tempRoot };
+    return { agentDir, cwd, inbox, tempRoot };
   };
 
   afterEach(async () => {
@@ -44,8 +44,8 @@ describe("resume command", () => {
     }
   });
 
-  it("queues the exact persisted session path with its original project directory", async () => {
-    const { cwd, inbox, tempRoot: root } = await setup();
+  it("queues the active profile and the persisted session path with its original project directory", async () => {
+    const { agentDir, cwd, inbox, tempRoot: root } = await setup();
     const sessionDir = path.join(root, "custom Pi's\nsessions\\directory");
 
     const sessionManager = SessionManager.create(cwd, sessionDir, {
@@ -65,10 +65,12 @@ describe("resume command", () => {
     const messages = await readdir(inbox);
     expect(messages).toHaveLength(1);
     const [message] = messages;
-    assert.ok(message?.endsWith(".session-path") === true);
+    assert.ok(message?.endsWith(".resume-paths") === true);
     const payload = await readFile(path.join(inbox, message), "utf-8");
-    expect(payload).toBe(`${sessionManager.getSessionFile()}\0`);
-    expect(SessionManager.open(payload.slice(0, -1)).getCwd()).toBe(cwd);
+    const sessionFile = sessionManager.getSessionFile();
+    assert.ok(sessionFile !== undefined && sessionFile !== "");
+    expect(payload).toBe(`${agentDir}\0${sessionFile}\0`);
+    expect(SessionManager.open(sessionFile).getCwd()).toBe(cwd);
   });
 
   it("does not queue history for replacement sessions or non-TUI modes", async () => {
@@ -136,7 +138,7 @@ describe("resume command", () => {
   });
 
   it("publishes complete, separate path records", async () => {
-    const { inbox } = await setup();
+    const { agentDir, inbox } = await setup();
 
     await Promise.all([
       enqueueResumeHistory(inbox, "/first"),
@@ -146,7 +148,7 @@ describe("resume command", () => {
     const messages = await readdir(inbox);
     expect(messages).toHaveLength(2);
     expect(
-      messages.every((name) => name.endsWith(".session-path"))
+      messages.every((name) => name.endsWith(".resume-paths"))
     ).toBeTruthy();
 
     const contents = await Promise.all(
@@ -155,6 +157,9 @@ describe("resume command", () => {
       )
     );
 
-    expect(contents.toSorted()).toStrictEqual(["/first\0", "/second\npath\0"]);
+    expect(contents.toSorted()).toStrictEqual([
+      `${agentDir}\0/first\0`,
+      `${agentDir}\0/second\npath\0`,
+    ]);
   });
 });
