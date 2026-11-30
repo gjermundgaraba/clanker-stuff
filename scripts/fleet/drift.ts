@@ -61,17 +61,35 @@ const LOOSE = { includePrerelease: true, loose: true };
 const newest = (versions: readonly string[]) =>
   versions.toSorted((a, b) => semver.rcompare(a, b, true))[0];
 
+const preReleaseWord = (version: string) =>
+  /^[A-Za-z]*/u.exec(String(semver.prerelease(version, true)?.[0] ?? ""))?.[0];
+
+// Why: `apps` 0.0.1-beta.148 against 2.0.0-next.3 is a rewrite on another
+// dist-tag, not a newer beta. A pre-release pin follows any stable release,
+// its own line (beta.7, the next dated snapshot) and later stages of its own
+// version (6.0.0-rc.1).
+const onTrack = (version: string, current: string) =>
+  semver.prerelease(version, true) === null ||
+  (semver.major(version, true) === semver.major(current, true) &&
+    (preReleaseWord(version) === preReleaseWord(current) ||
+      semver.coerce(version)?.version === semver.coerce(current)?.version));
+
 // Why: a pin on a pre-release line, such as xstate's 6.0.0 betas, follows
-// pre-releases published after it; pre-release order alone ranks a `dev` tag
-// above a dated snapshot that came out later. A stable pin follows stable ones.
+// releases on its track published after it; pre-release order alone ranks a
+// `dev` tag above a dated snapshot that came out later. A stable pin follows
+// stable ones.
 const candidates = (releases: readonly Release[], current: string) => {
   const since = releases.find(({ version }) => version === current)?.published;
+  const pinnedToPrerelease = semver.prerelease(current, true) !== null;
+
+  // Why: npm's `apps` latest, 0.8.3, is a different 2014 package; a stable
+  // counts for a pre-release pin only once published after the pin.
 
   return releases.flatMap(({ deprecated, published, version }) =>
     !deprecated &&
-    (semver.prerelease(version, true) === null ||
-      (semver.prerelease(current, true) !== null &&
-        (since === undefined || published > since)))
+    (pinnedToPrerelease
+      ? onTrack(version, current) && (since === undefined || published > since)
+      : semver.prerelease(version, true) === null)
       ? [version]
       : []
   );
