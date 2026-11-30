@@ -4,20 +4,23 @@ import {
   CURSOR_MARKER,
   KeybindingsManager,
   TUI_KEYBINDINGS,
-  setKeybindings,
   visibleWidth,
 } from "@earendil-works/pi-tui";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createIdentityTheme } from "../../../tests/harness/tui.js";
 import { createSearch } from "../search.js";
 
-const open = (texts: string[]) => {
+const open = (
+  texts: string[],
+  bindings = new KeybindingsManager(TUI_KEYBINDINGS)
+) => {
   const done = vi.fn<(text: string | undefined) => void>();
 
   const search = createSearch(
     texts.map((text, index) => ({ text, timestamp: texts.length - index })),
     createIdentityTheme(),
+    bindings,
     done
   );
 
@@ -62,24 +65,21 @@ describe("history search", () => {
   });
 
   it("moves with Pi's configured selection keys", () => {
-    setKeybindings(
-      new KeybindingsManager(TUI_KEYBINDINGS, {
-        "tui.select.down": "ctrl+n",
-        "tui.select.up": "ctrl+p",
-      })
-    );
-    onTestFinished(() => {
-      setKeybindings(new KeybindingsManager(TUI_KEYBINDINGS));
+    const bindings = new KeybindingsManager(TUI_KEYBINDINGS, {
+      "tui.input.submit": "ctrl+y",
+      "tui.select.down": "ctrl+n",
+      "tui.select.up": "ctrl+p",
     });
 
-    const { done, screen, type } = open([
-      "Check deploy status",
-      "Deploy production",
-    ]);
+    const { done, screen, type } = open(
+      ["Check deploy status", "Deploy production"],
+      bindings
+    );
 
     type("deploy", "\u0010");
     expect(screen()[1]).toBe("Deploy production");
-    type("\u000E", "\r");
+    expect(screen()[0]).toContain("ctrl+y accept");
+    type("\u000E", "\u0019");
     expect(done).toHaveBeenCalledExactlyOnceWith("Check deploy status");
   });
 

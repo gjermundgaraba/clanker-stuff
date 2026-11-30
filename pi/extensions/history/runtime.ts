@@ -117,12 +117,12 @@ export const createHistoryRuntime = () => {
     const items = snapshot(database, ctx.ui);
 
     const accepted = await ctx.ui.custom<string | undefined>(
-      (_tui, theme, _keybindings, done) => {
+      (_tui, theme, keybindings, done) => {
         closeSearch = () => {
           done(undefined);
         };
 
-        return createSearch(items, theme, done);
+        return createSearch(items, theme, keybindings, done);
       }
     );
 

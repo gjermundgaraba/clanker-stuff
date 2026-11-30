@@ -2,13 +2,16 @@ import { displayText } from "@clanker-stuff/pi-tool-rendering/text";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import {
   Input,
-  getKeybindings,
   isKeyRelease,
   matchesKey,
   truncateToWidth,
   visibleWidth,
 } from "@earendil-works/pi-tui";
-import type { Component, Focusable } from "@earendil-works/pi-tui";
+import type {
+  Component,
+  Focusable,
+  KeybindingsManager,
+} from "@earendil-works/pi-tui";
 
 import type { HistoryItem } from "./history.js";
 
@@ -23,6 +26,7 @@ const MIN_QUERY_WIDTH = 20;
 export const createSearch = (
   history: readonly HistoryItem[],
   theme: Theme,
+  bindings: KeybindingsManager,
   done: (text: string | undefined) => void
 ): Component & Focusable => {
   const input = new Input({ prompt: "history: " });
@@ -48,7 +52,6 @@ export const createSearch = (
   };
 
   const hint = () => {
-    const bindings = getKeybindings();
     const accept = bindings.getKeys("tui.input.submit").join("/");
 
     const cancel = [
@@ -117,8 +120,6 @@ export const createSearch = (
       if (isKeyRelease(data)) {
         return;
       }
-
-      const bindings = getKeybindings();
 
       if (
         bindings.matches(data, "tui.select.cancel") ||

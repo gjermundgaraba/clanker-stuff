@@ -86,6 +86,11 @@ export const search = async (
 ) => {
   const driver = createCustomUiDriver({
     captureRender: "after",
+    keybindings: createKeybindings({
+      "tui.input.submit": ["enter"],
+      "tui.select.cancel": ["escape"],
+      "tui.select.up": ["up"],
+    }),
     keys,
     ...(onAfterCapture === undefined ? {} : { onAfterCapture }),
   });
