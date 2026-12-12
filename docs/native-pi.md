@@ -8,7 +8,9 @@ Pi defaults to fullscreen terminal mode. Set `"tuiMode": "regular"` or pass `--t
 
 Enable native Code Mode in Pi settings with `"defaultTools": ["+codemode"]`. Set `"codemode": { "mode": "only" }` for code-only declarations, or keep the default hybrid mode. Ordinary coding tools remain `read`, `bash`, `edit`, and `write`; scripts call `tools.<name>()`.
 
-Configure native MCP in `~/.pi/agent/mcp.json` or trusted project `.pi/mcp.json`, under `mcpServers`. Native `/mcp` and `pi mcp list` own discovery, connection, exposure, and authentication; an extension that registers `/mcp` replaces Pi's built-in implementation. Default MCP exposure is `codemode`; scripts discover tools with `searchTools()` and inspect instructions with `describeNamespace()`. Use native `/login` with `openai`.
+Configure native MCP in `~/.pi/agent/mcp.json` or trusted project `.pi/mcp.json`, under `mcpServers`. Native `/mcp` and `pi mcp list` own discovery, connection, exposure, and authentication. An extension that registers `/mcp` replaces Pi's built-in implementation. Use native `/login` with `openai`.
+
+MCP defaults to `codemode` exposure. The `codemode` prompt section lists connected server namespaces. Scripts can look up signatures with `await api("server.tool")`, search with `searchTools()`, and read full server instructions with `describeNamespace()`. The default `codemode.inlineBudget` is now zero. In `only` mode, Pi still includes declarations for the active tools it hides from the model.
 
 ## Known limits
 

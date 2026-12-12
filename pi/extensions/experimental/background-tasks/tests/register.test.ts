@@ -36,7 +36,18 @@ const setup = async (
         },
       });
     },
-    { leafId: "origin" }
+    {
+      entries: [
+        {
+          id: "origin",
+          message: { content: "start task", role: "user", timestamp: 0 },
+          parentId: null,
+          timestamp: new Date(0).toISOString(),
+          type: "message",
+        },
+      ],
+      leafId: "origin",
+    }
   );
 
   await host.ready;

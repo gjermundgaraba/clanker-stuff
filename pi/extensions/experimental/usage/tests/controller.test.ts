@@ -30,8 +30,8 @@ const claudeModel: Model<Api> = {
 
 const radiusModel: Model<Api> = {
   ...claudeModel,
-  id: "balanced",
-  name: "Balanced",
+  id: "deepseek-v4.1-flash",
+  name: "DeepSeek V4.1 Flash",
   provider: "radius",
 };
 

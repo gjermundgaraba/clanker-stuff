@@ -1,4 +1,4 @@
-import { fauxProvider } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import type {
   EntryRenderer,
   ExtensionAPI,
@@ -52,6 +52,7 @@ const setupHost = () =>
     });
 
     pi.on("session_start", (_event, ctx) => {
+      pi.appendEntry("started");
       ctx.ui.notify("started", "info");
     });
 
@@ -100,17 +101,22 @@ const setupHost = () =>
   });
 
 describe("extension-host harness", () => {
-  it("normalizes hidden prompt tools without sharing caller state", () => {
+  it("copies hidden tools and model identity into mutable prompt options", () => {
     expect(
       normalizedSystemPromptOptions({ cwd: process.cwd() }).hiddenTools
     ).toStrictEqual([]);
 
     const hiddenTools = ["read", "bash"];
+    const model = { id: "model", name: "Model", provider: "test" };
 
     const options = normalizedSystemPromptOptions({
       cwd: process.cwd(),
       hiddenTools,
+      model,
     });
+
+    expect(options.model).toStrictEqual(model);
+    expect(options.model).not.toBe(model);
 
     expect(options.hiddenTools).toStrictEqual(["read", "bash"]);
     options.hiddenTools.push("write");
@@ -363,20 +369,29 @@ describe("extension-host harness", () => {
 
     await host.ready;
 
+    const outputSchema = Type.Object({ status: Type.String() });
     api?.registerTool({
       description: "Late tool",
       async execute() {
         await Promise.resolve();
 
-        return { content: [{ text: "late", type: "text" }], details: {} };
+        return {
+          content: [{ text: "late", type: "text" }],
+          details: {},
+          structuredContent: { status: "late" },
+        };
       },
       label: "Late tool",
       name: "late-tool",
+      outputSchema,
       parameters: Type.Object({}),
     });
 
     expect(host.getRegisteredTools().has("late-tool")).toBeTruthy();
     expect(host.getActiveTools()).toContain("late-tool");
+    expect(
+      api?.getAllTools().find((tool) => tool.name === "late-tool")?.outputSchema
+    ).toStrictEqual(outputSchema);
   });
 
   it("surfaces extension loader errors through ready", async () => {
@@ -567,7 +582,8 @@ describe("extension-host harness", () => {
     const ctx = host.createContext();
 
     await host.emitSessionStart(ctx);
-    host.setLeafId("leaf-1");
+    const leaf = host.getLeafId();
+    expect(leaf).toBeTruthy();
     await host.emitSessionTree(ctx);
 
     const result = await host.emitInput(
@@ -586,7 +602,7 @@ describe("extension-host harness", () => {
       action: "transform",
       text: "hello:transformed",
     });
-    expect(host.getWidget("tree")).toBe("leaf-1");
+    expect(host.getWidget("tree")).toBe(leaf);
     expect(host.getWidget("input")).toBe("hello");
     expect(host.getNotifications()).toStrictEqual(
       expect.arrayContaining([
@@ -710,6 +726,36 @@ describe("extension-host harness", () => {
     await expect(host.runTool("missing-tool", {})).rejects.toThrow(
       "Extension tool not registered: missing-tool"
     );
+  });
+
+  it("records extension usage on the active branch without adding model messages", async () => {
+    const { model, provider, usage } = fauxAssistantMessage("done");
+
+    const record = {
+      kind: "subagent",
+      model,
+      note: "explorer",
+      provider,
+      usage,
+    };
+
+    const host = createExtensionHost((pi) => {
+      pi.on("session_start", () => {
+        pi.appendEntry("state", { active: true });
+        pi.appendUsage(record);
+      });
+    });
+
+    const { sessionManager } = host.createContext();
+    await host.emitSessionStart();
+    const [state, cost] = host.getAppendedEntries();
+    expect(cost).toMatchObject({
+      ...record,
+      parentId: state?.id,
+      type: "usage",
+    });
+    expect(sessionManager.getBranch()).toStrictEqual([state, cost]);
+    expect(sessionManager.buildSessionProjection().messages).toStrictEqual([]);
   });
 
   it("maintains in-memory session tree state and active tools", async () => {

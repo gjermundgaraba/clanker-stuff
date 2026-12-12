@@ -34,6 +34,7 @@ import type {
   TurnEndEvent,
 } from "@earendil-works/pi-coding-agent";
 import {
+  buildContextEntries,
   buildSessionProjection,
   createEventBus,
   createSyntheticSourceInfo,
@@ -136,6 +137,7 @@ export const normalizedSystemPromptOptions = (
   contextFiles: (input.contextFiles ?? []).map((file) => ({ ...file })),
   cwd: input.cwd,
   hiddenTools: [...(input.hiddenTools ?? [])],
+  ...(input.model === undefined ? {} : { model: { ...input.model } }),
   promptGuidelines: [...(input.promptGuidelines ?? [])],
   sections: { ...input.sections },
   selectedTools: [
@@ -269,8 +271,24 @@ export const createExtensionHost = (
   const emptyTools = new Map<string, RegisteredTool>();
   const registeredNativeProviders = new Map<string, NativeProvider>();
   const registeredProviderConfigs = new Map<string, ProviderConfig>();
-  const entries = [...(options.entries ?? [])];
-  const appendedEntries: SessionEntry[] = [];
+
+  const session = SessionManager.inMemory(
+    process.cwd(),
+    { id: sessionId },
+    options.entries
+  );
+
+  const initialEntryCount = session.getEntryCount();
+
+  const setLeafId = (id: string | null) => {
+    if (id === null) {
+      session.resetLeaf();
+    } else {
+      session.branch(id);
+    }
+  };
+
+  setLeafId(options.leafId ?? null);
 
   const sentUserMessages: Array<{
     content: Parameters<ExtensionAPI["sendUserMessage"]>[0];
@@ -289,8 +307,6 @@ export const createExtensionHost = (
   const terminalInputHandlers = new Set<TerminalInputHandler>();
   const events = createEventBus();
   let extension: Extension | undefined;
-  let leafId = options.leafId ?? null;
-  let nextAppendedEntryId = 1;
   let editorFactory: EditorFactory | undefined;
   let sessionName: string | undefined;
   let thinkingLevel: ReturnType<ExtensionAPI["getThinkingLevel"]> = "off";
@@ -330,6 +346,9 @@ export const createExtensionHost = (
         description: definition.description,
         name: definition.name,
         parameters: definition.parameters,
+        ...(definition.outputSchema === undefined
+          ? {}
+          : { outputSchema: definition.outputSchema }),
         ...(definition.promptGuidelines === undefined
           ? {}
           : { promptGuidelines: definition.promptGuidelines }),
@@ -365,33 +384,6 @@ export const createExtensionHost = (
         activatedOnRegistration.delete(definition.name);
       }
     }
-  };
-
-  const getEntry = (entryId: string) =>
-    entries.find((entry) => entry.id === entryId);
-
-  const getBranch = (fromId?: string) => {
-    const targetId = fromId ?? leafId;
-
-    if (targetId === null || targetId === "") {
-      return [];
-    }
-
-    const branch: SessionEntry[] = [];
-    let currentId: string | null = targetId;
-
-    while (currentId !== null && currentId !== "") {
-      const entry = getEntry(currentId);
-
-      if (!entry) {
-        break;
-      }
-
-      branch.unshift(entry);
-      currentId = entry.parentId;
-    }
-
-    return branch;
   };
 
   const emitHandlers = async (
@@ -505,35 +497,32 @@ export const createExtensionHost = (
 
     const sessionManagerOverrides = overrides.sessionManager;
 
+    const getBranch =
+      sessionManagerOverrides?.getBranch?.bind(sessionManagerOverrides) ??
+      session.getBranch.bind(session);
+
     const defaultSessionManager: ExtensionContext["sessionManager"] = {
       buildSessionProjection:
         sessionManagerOverrides?.buildSessionProjection?.bind(
           sessionManagerOverrides
-        ) ??
-        (() =>
-          buildSessionProjection(
-            sessionManagerOverrides?.getBranch?.() ?? getBranch()
-          )),
+        ) ?? (() => buildSessionProjection(getBranch())),
       buildContextEntries:
         sessionManagerOverrides?.buildContextEntries?.bind(
           sessionManagerOverrides
-        ) ?? getBranch,
-      getBranch:
-        sessionManagerOverrides?.getBranch?.bind(sessionManagerOverrides) ??
-        getBranch,
+        ) ?? (() => buildContextEntries(getBranch())),
+      getBranch,
       getEntries:
         sessionManagerOverrides?.getEntries?.bind(sessionManagerOverrides) ??
-        (() => [...entries]),
+        session.getEntries.bind(session),
       getEntry:
         sessionManagerOverrides?.getEntry?.bind(sessionManagerOverrides) ??
-        getEntry,
+        session.getEntry.bind(session),
       getLeafEntry:
         sessionManagerOverrides?.getLeafEntry?.bind(sessionManagerOverrides) ??
-        (() =>
-          leafId === null || leafId === "" ? undefined : getEntry(leafId)),
+        session.getLeafEntry.bind(session),
       getLeafId:
         sessionManagerOverrides?.getLeafId?.bind(sessionManagerOverrides) ??
-        (() => leafId),
+        session.getLeafId.bind(session),
       getSessionFile:
         sessionManagerOverrides?.getSessionFile?.bind(
           sessionManagerOverrides
@@ -652,24 +641,13 @@ export const createExtensionHost = (
     };
   };
 
-  const appendEntry: ExtensionActions["appendEntry"] = (customType, data) => {
-    const entry: SessionEntry = {
-      customType,
-      data,
-      id: `${customType}-${nextAppendedEntryId}`,
-      parentId: leafId,
-      timestamp: new Date().toISOString(),
-      type: "custom",
-    };
-
-    entries.push(entry);
-    appendedEntries.push(entry);
-    nextAppendedEntryId += 1;
-    leafId = entry.id;
-  };
-
   const actions: ExtensionActions = {
-    appendEntry,
+    appendEntry(customType, data) {
+      session.appendCustomEntry(customType, data);
+    },
+    appendUsage({ kind, provider, model, usage, note }) {
+      session.appendUsage(kind, provider, model, usage, note);
+    },
     getActiveTools: () => [...activeTools],
     getAllTools: () => [...allToolInfos],
     getSettings: () => ({}),
@@ -743,7 +721,7 @@ export const createExtensionHost = (
       loaded.extensions,
       loaded.runtime,
       process.cwd(),
-      SessionManager.inMemory(process.cwd()),
+      session,
       new ModelRegistry(runnerModelRuntime)
     );
 
@@ -806,7 +784,7 @@ export const createExtensionHost = (
   const emitSessionTree = async (ctx = buildContext()) => {
     await emit(
       "session_tree",
-      { newLeafId: leafId, oldLeafId: null, type: "session_tree" },
+      { newLeafId: session.getLeafId(), oldLeafId: null, type: "session_tree" },
       ctx
     );
   };
@@ -980,7 +958,7 @@ export const createExtensionHost = (
     events,
     getActiveTools: actions.getActiveTools,
     getAppendedEntries() {
-      return [...appendedEntries];
+      return session.getEntries().slice(initialEntryCount);
     },
     getAutocompleteProvider(base: AutocompleteProvider) {
       let current = base;
@@ -998,7 +976,7 @@ export const createExtensionHost = (
       return extension?.entryRenderers?.get(customType);
     },
     getLeafId() {
-      return leafId;
+      return session.getLeafId();
     },
     getMarkdownTransformer(): MarkdownTransformer | undefined {
       return extension?.markdownTransformer?.transformer;
@@ -1040,9 +1018,7 @@ export const createExtensionHost = (
     runTool,
     setActiveTools: actions.setActiveTools,
     setThinkingLevel: actions.setThinkingLevel,
-    setLeafId(id: string | null) {
-      leafId = id;
-    },
+    setLeafId,
     terminalInput(data: string) {
       const results = [...terminalInputHandlers].map((handler) =>
         handler(data)

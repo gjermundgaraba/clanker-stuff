@@ -25,14 +25,14 @@ overrides:
   yaml: "catalog:"
   vite@*: "catalog:"
 catalog:
-  "@earendil-works/pi-agent-core": 1.7.0
-  "@earendil-works/pi-ai": 1.7.0
-  "@earendil-works/pi-codemode": 1.7.0
-  "@earendil-works/pi-mcp": 1.7.0
-  "@earendil-works/pi-schema": 1.7.0
-  "@earendil-works/pi-coding-agent": 1.7.0
-  "@earendil-works/pi-telemetry": 1.7.0
-  "@earendil-works/pi-tui": 1.7.0
+  "@earendil-works/pi-agent-core": 1.9.1
+  "@earendil-works/pi-ai": 1.9.1
+  "@earendil-works/pi-codemode": 1.9.1
+  "@earendil-works/pi-mcp": 1.9.1
+  "@earendil-works/pi-schema": 1.9.1
+  "@earendil-works/pi-coding-agent": 1.9.1
+  "@earendil-works/pi-telemetry": 1.9.1
+  "@earendil-works/pi-tui": 1.9.1
   "@effect/tsgo": 0.74.1
   "@types/node": 26.6.11
   "@types/semver": 7.8.0
