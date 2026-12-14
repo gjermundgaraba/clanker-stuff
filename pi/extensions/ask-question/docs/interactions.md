@@ -64,6 +64,8 @@ Pi fullscreen mode routes mouse-wheel events over the context or auxiliary viewp
 
 Review shows chosen answers and notes, omitting repeated prompts, recommendations and empty sections. For a questionnaire nobody is waiting on, Review names the submit action **Send answers** and notes that it starts or steers a turn. Every key is listed in the footer.
 
+The questionnaire uses Pi 1.8 or newer to read shortcuts from plain input, the Kitty keyboard protocol and xterm's `modifyOtherKeys` mode.
+
 | Action | Default key |
 | --- | --- |
 | Highlight without selecting | Up/Down or j/k |

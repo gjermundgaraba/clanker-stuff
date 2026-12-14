@@ -3,6 +3,8 @@ import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import type { Static } from "typebox";
 
+export const RECAP_USAGE_KIND = "@clanker-stuff/turn-recap";
+
 const count = Type.Integer({ minimum: 0 });
 
 const amount = Type.Number({ minimum: 0 });
@@ -193,7 +195,7 @@ export const collectMetrics = (
           addUsage(usage, message.usage);
         }
       }
-    } else if (entry.type === "usage") {
+    } else if (entry.type === "usage" && entry.kind !== RECAP_USAGE_KIND) {
       addUsage(usage, entry.usage);
       models.add(`${entry.provider}/${entry.model}`);
     } else if (entry.type === "compaction" || entry.type === "branch_summary") {

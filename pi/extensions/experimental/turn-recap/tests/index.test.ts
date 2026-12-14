@@ -174,14 +174,19 @@ describe("turn-recap registrations", () => {
     expect(draw()).toContain("Generating recap…");
     response.resolve(fauxAssistantMessage("Ready"));
     await vi.waitFor(() => {
-      expect(host.getAppendedEntries()).toHaveLength(2);
-    });
-    expect(host.getAppendedEntries()[1]).toMatchObject({
-      customType: RECAP_ENTRY_TYPE,
-      data: {
-        runId,
-        recap: { status: "ready", text: "Ready" },
-      },
+      expect(
+        host
+          .getAppendedEntries()
+          .find(
+            (entry) =>
+              entry.type === "custom" && entry.customType === RECAP_ENTRY_TYPE
+          )
+      ).toMatchObject({
+        data: {
+          runId,
+          recap: { status: "ready", text: "Ready" },
+        },
+      });
     });
     expect(draw()).toContain("Ready");
     expect(draw()).not.toContain("Generating");
@@ -294,7 +299,9 @@ describe("turn-recap registrations", () => {
     expect(render()).toContain("0s elapsed");
     response.resolve(fauxAssistantMessage("Arrived during the next run"));
     await vi.advanceTimersByTimeAsync(0);
-    expect(host.getAppendedEntries()).toHaveLength(2);
+    expect(
+      host.getAppendedEntries().filter((entry) => entry.type === "custom")
+    ).toHaveLength(2);
     expect(renderEntry(host, card)).toContain("Arrived during the next run");
     await host.emitSessionShutdown(ctx);
     expect(component).toBeUndefined();

@@ -146,6 +146,16 @@ const setup = (
 };
 
 describe("bounded questionnaire TUI", () => {
+  it.each([
+    ["plain Shift+R", "R", "key:r"],
+    ["Kitty Shift+R", "\u001B[114:82;2u", "key:r"],
+    ["xterm Shift+R", "\u001B[27;2;82~", "key:r"],
+    ["xterm Ctrl+D", "\u001B[27;5;100~", "none"],
+    ["bracketed paste", "\u001B[200~D\u001B[201~", "none"],
+  ])("handles %s outside the editor", (_label, input, expected) => {
+    expect(intent(createKeybindings(), input)).toBe(expected);
+  });
+
   it("shows context with compact detail markers while navigating with h/l", () => {
     const e = setup(false, false, {
       questions: [

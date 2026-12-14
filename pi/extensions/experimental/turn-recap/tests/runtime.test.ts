@@ -75,6 +75,9 @@ const setup = async (...responses: ResponseStep[]) => {
       appendEntry: (type, data) => {
         session.appendCustomEntry(type, data);
       },
+      appendUsage: ({ kind, provider, model: modelId, usage, note }) => {
+        session.appendUsage(kind, provider, modelId, usage, note);
+      },
     };
   });
 
@@ -343,6 +346,9 @@ describe("turn recap runtime", () => {
     expect(env.card(true)).toContain(
       "$0.3300 (provider-reported; excluded above)"
     );
+    expect(
+      env.session.getEntries().filter((entry) => entry.type === "usage")
+    ).toMatchObject([{ usage: { cost: { totalFromProvider: true } } }]);
   });
 
   it("restores older cards and recaps saved without a cost source", async () => {
@@ -456,6 +462,44 @@ describe("turn recap runtime", () => {
     expect(env.recaps()).toHaveLength(2);
   });
 
+  it("keeps a late failed recap's reported usage out of the next run", async () => {
+    const response = Promise.withResolvers<AssistantMessage>();
+
+    const env = await started(
+      async () => await response.promise,
+      () => fauxAssistantMessage("Next recap")
+    );
+
+    env.runtime.begin(env.ctx);
+    appendTurn(env.session, 1);
+    const pending = env.runtime.settled({ aborted: false }, env.ctx);
+
+    env.runtime.begin(env.ctx);
+    appendTurn(env.session, 2);
+    response.resolve({
+      ...fauxAssistantMessage("", {
+        stopReason: "error",
+        errorMessage: "Failed",
+      }),
+      provider: "gateway",
+      model: "alias",
+      responseModel: "physical",
+      usage: sampleUsage(),
+    });
+    await pending;
+    expect(
+      env.session.getEntries().filter((entry) => entry.type === "usage")
+    ).toMatchObject([
+      { provider: "gateway", model: "physical", usage: sampleUsage() },
+    ]);
+    await env.runtime.settled({ aborted: false }, env.ctx);
+    const [original, next] = env.snapshots();
+    expect(next?.metrics).toMatchObject({
+      usage: { input: 0, cost: 0, reports: 1 },
+      models: original?.metrics.models,
+    });
+  });
+
   it("abandons pending recaps on shutdown, leaving their cards without one", async () => {
     const response = Promise.withResolvers<AssistantMessage>();
     const env = await started(async () => await response.promise);
@@ -469,6 +513,9 @@ describe("turn recap runtime", () => {
     await completion;
     expect(env.snapshots()).toStrictEqual(cards);
     expect(env.recaps()).toStrictEqual([]);
+    expect(
+      env.session.getEntries().some((entry) => entry.type === "usage")
+    ).toBe(false);
     expect(env.host.getNotifications()).toStrictEqual([]);
   });
 

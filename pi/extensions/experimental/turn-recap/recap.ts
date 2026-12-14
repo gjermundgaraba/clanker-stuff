@@ -1,23 +1,25 @@
 import { randomUUID } from "node:crypto";
 
 import { clampThinkingLevel, contentText } from "@earendil-works/pi-ai";
-import type { UserMessage } from "@earendil-works/pi-ai";
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { AssistantMessage, UserMessage } from "@earendil-works/pi-ai";
+import type {
+  ExtensionContext,
+  UsageRecord,
+} from "@earendil-works/pi-coding-agent";
 
 import type { RecapConfig } from "./config.js";
 import { errorText, normalizeRecap } from "./conversation.js";
 import type { Recap } from "./entry.js";
-import { addUsage, emptyUsage } from "./metrics.js";
-import type { ReportedUsage } from "./metrics.js";
+import { addUsage, emptyUsage, RECAP_USAGE_KIND } from "./metrics.js";
 
 export const RECAP_REQUEST_TIMEOUT_MS = 30_000;
 
-export const generateRecap = async (
+const requestRecap = async (
   ctx: ExtensionContext,
   config: RecapConfig,
   prompt: string,
   parentSignal: AbortSignal
-): Promise<Recap> => {
+): Promise<AssistantMessage> => {
   const deadline = new AbortController();
   const signal = AbortSignal.any([parentSignal, deadline.signal]);
   const settled = new AbortController();
@@ -25,8 +27,6 @@ export const generateRecap = async (
   const timeout = setTimeout(() => {
     deadline.abort(new Error("Recap request timed out"));
   }, RECAP_REQUEST_TIMEOUT_MS);
-
-  let usage: ReportedUsage | undefined;
 
   try {
     const model = ctx.modelRegistry.find(
@@ -65,7 +65,7 @@ export const generateRecap = async (
       }
     );
 
-    const response = await Promise.race([
+    return await Promise.race([
       ctx.modelRegistry
         .streamSimple(
           model,
@@ -80,32 +80,53 @@ export const generateRecap = async (
         .result(),
       aborted.promise,
     ]);
-
-    usage = emptyUsage();
-    addUsage(usage, response.usage);
-
-    if (response.stopReason !== "stop") {
-      throw new Error(
-        response.errorMessage ??
-          `Recap model stopped with ${response.stopReason}`
-      );
-    }
-
-    const text = normalizeRecap(contentText(response.content));
-
-    if (text === undefined) {
-      throw new Error("Recap model returned no text");
-    }
-
-    return { status: "ready", text, usage };
-  } catch (error) {
-    return {
-      status: "failed",
-      error: errorText(error),
-      ...(usage === undefined ? {} : { usage }),
-    };
   } finally {
     clearTimeout(timeout);
     settled.abort();
+  }
+};
+
+const recapFromResponse = (response: AssistantMessage): Recap => {
+  const usage = emptyUsage();
+  addUsage(usage, response.usage);
+
+  if (response.stopReason !== "stop") {
+    return {
+      status: "failed",
+      error: errorText(
+        response.errorMessage ??
+          `Recap model stopped with ${response.stopReason}`
+      ),
+      usage,
+    };
+  }
+
+  const text = normalizeRecap(contentText(response.content));
+
+  return text === undefined
+    ? { status: "failed", error: "Recap model returned no text", usage }
+    : { status: "ready", text, usage };
+};
+
+export const generateRecap = async (
+  ctx: ExtensionContext,
+  config: RecapConfig,
+  prompt: string,
+  parentSignal: AbortSignal
+): Promise<{ recap: Recap; sessionUsage?: UsageRecord }> => {
+  try {
+    const response = await requestRecap(ctx, config, prompt, parentSignal);
+
+    return {
+      recap: recapFromResponse(response),
+      sessionUsage: {
+        kind: RECAP_USAGE_KIND,
+        provider: response.provider,
+        model: response.responseModel ?? response.model,
+        usage: response.usage,
+      },
+    };
+  } catch (error) {
+    return { recap: { status: "failed", error: errorText(error) } };
   }
 };

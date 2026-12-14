@@ -48,7 +48,7 @@ describe("isolated recap requests", () => {
         env.signal
       );
 
-      expect(result).toMatchObject({
+      expect(result.recap).toMatchObject({
         status: "ready",
         text: "Ready",
         usage: { input: 100, output: 50 },
@@ -94,9 +94,11 @@ describe("isolated recap requests", () => {
       new AbortController().signal
     );
 
-    expect(result).toMatchObject({
-      status: "failed",
-      error: "Model cheap/small was not found by Pi",
+    expect(result).toStrictEqual({
+      recap: {
+        status: "failed",
+        error: "Model cheap/small was not found by Pi",
+      },
     });
   });
 
@@ -116,9 +118,12 @@ describe("isolated recap requests", () => {
         env.signal
       )
     ).resolves.toMatchObject({
-      status: "failed",
-      error: "Your input exceeds the context window of this model",
-      usage: { input: 1001 },
+      recap: {
+        status: "failed",
+        error: "Your input exceeds the context window of this model",
+        usage: { input: 1001 },
+      },
+      sessionUsage: { usage: response.usage },
     });
   });
 
@@ -136,7 +141,7 @@ describe("isolated recap requests", () => {
           "Prompt",
           env.signal
         )
-      ).resolves.toMatchObject({ status: "failed" });
+      ).resolves.toMatchObject({ recap: { status: "failed" } });
     }
   );
 
@@ -150,8 +155,7 @@ describe("isolated recap requests", () => {
         env.signal
       )
     ).resolves.toMatchObject({
-      status: "failed",
-      error: "Recap model returned no text",
+      recap: { status: "failed", error: "Recap model returned no text" },
     });
   });
 
@@ -177,7 +181,9 @@ describe("isolated recap requests", () => {
       await vi.advanceTimersByTimeAsync(RECAP_REQUEST_TIMEOUT_MS);
     }
 
-    await expect(request).resolves.toMatchObject({ status: "failed", error });
+    await expect(request).resolves.toStrictEqual({
+      recap: { status: "failed", error },
+    });
     expect(env.stream.mock.calls[0]?.[2]?.signal?.aborted).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -205,7 +211,9 @@ describe("isolated recap requests", () => {
         await vi.advanceTimersByTimeAsync(RECAP_REQUEST_TIMEOUT_MS);
       }
 
-      await expect(request).resolves.toStrictEqual({ status: "failed", error });
+      await expect(request).resolves.toStrictEqual({
+        recap: { status: "failed", error },
+      });
       expect(vi.getTimerCount()).toBe(0);
     }
   );
@@ -222,6 +230,6 @@ describe("isolated recap requests", () => {
         "Prompt",
         controller.signal
       )
-    ).resolves.toStrictEqual({ status: "failed", error: "Stopped" });
+    ).resolves.toStrictEqual({ recap: { status: "failed", error: "Stopped" } });
   });
 });

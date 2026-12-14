@@ -201,10 +201,22 @@ export class TurnRecapRuntime {
 
     this.#recaps.set(snapshot.runId, { status: "generating" });
     const lifetime = this.#lifetime.signal;
-    const recap = await generateRecap(ctx, config, prompt, lifetime);
 
-    if (!lifetime.aborted) {
-      this.#save(snapshot.runId, recap);
+    const { recap, sessionUsage } = await generateRecap(
+      ctx,
+      config,
+      prompt,
+      lifetime
+    );
+
+    if (lifetime.aborted) {
+      return;
+    }
+
+    this.#save(snapshot.runId, recap);
+
+    if (sessionUsage) {
+      this.#pi.appendUsage(sessionUsage);
     }
   }
 

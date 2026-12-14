@@ -1,5 +1,5 @@
 import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
-import { decodeKittyPrintable, matchesKey } from "@earendil-works/pi-tui";
+import { decodePrintableKey, matchesKey } from "@earendil-works/pi-tui";
 
 type Keys = Pick<KeybindingsManager, "matches" | "getKeys">;
 
@@ -59,7 +59,7 @@ export const intent = (keys: Keys, data: string): Intent => {
     return "toggle";
   }
 
-  const printable = decodeKittyPrintable(data) ?? data;
+  const printable = decodePrintableKey(data) ?? data;
 
   if (printable === "h") {
     return "back";

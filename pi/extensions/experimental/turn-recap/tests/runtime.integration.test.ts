@@ -120,6 +120,57 @@ const setup = async (
 };
 
 describe("real Pi run boundaries", () => {
+  it("adds the recap's tokens to Pi session totals once without a second assistant turn", async () => {
+    const { directory } = await createRecapConfigFile();
+    vi.stubEnv("PI_CODING_AGENT_DIR", directory);
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+
+    const env = await createAgentSessionHarness({
+      extensionFactories: [extension],
+      models: [{ id: "main" }, { id: "small" }],
+      provider: "cheap",
+    });
+
+    onTestFinished(async () => {
+      await env.session.extensionRunner.emit({
+        type: "session_shutdown",
+        reason: "quit",
+      });
+      env.cleanup();
+    });
+
+    const response = Promise.withResolvers<AssistantMessage>();
+    env.setResponses([
+      fauxAssistantMessage("Answer"),
+      async () => await response.promise,
+    ]);
+    await env.prompt("Work");
+    const before = env.session.getSessionStats();
+    response.resolve(fauxAssistantMessage("Recap"));
+    await vi.waitFor(() => {
+      expect(env.session.getSessionStats().tokens.total).toBeGreaterThan(
+        before.tokens.total
+      );
+    });
+
+    const after = env.session.getSessionStats();
+
+    const entries = env.sessionManager
+      .getEntries()
+      .filter((entry) => entry.type === "usage");
+
+    expect(after.assistantMessages).toBe(1);
+    expect(entries).toMatchObject([
+      {
+        provider: "cheap",
+        model: "small",
+        usage: { totalTokens: after.tokens.total - before.tokens.total },
+      },
+    ]);
+  });
+
   it("aggregates tool batches and queued continuations into one card, then resets for the next run", async () => {
     let queued = false;
 

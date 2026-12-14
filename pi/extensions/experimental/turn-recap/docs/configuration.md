@@ -48,6 +48,8 @@ Recap selects the newest eligible projected user/assistant text, respecting comp
 
 The secondary request has no tools, uses independent request state, and has a hard 30-second timeout. It is attempted once per settled run. Provider context overflow, other provider failures, and unusable responses leave the stats intact and show an unavailable state; details expose the sanitized failure. The next run can try again. Stats-only operation skips recap-specific history projection and prompt construction; Pi may still project history to calculate context statistics. Recap tokens and cost appear separately in details and never inflate run counters.
 
+Generated recaps require Pi 1.8 or newer. Pi includes each recap's reported tokens and cost in session totals in `/session`, the footer and exports, even when the response reports an error. If a recap arrives during a later run, its usage stays out of that run's counters and model list. Reloading a session does not add the usage again or backfill older cards.
+
 Recaps keep generating while you start another run or navigate the session tree, and each fills in its own card; several can be in flight at once. A recap that finishes after tree navigation is saved on the branch you are on, where it stays hidden and out of model context. Shutting down (quit, reload, or session replacement) abandons pending recaps; those cards keep no recap. A crash while a recap is pending loses only the recap. No in-progress timing is recovered after a crash.
 
 ## Session files and modes
