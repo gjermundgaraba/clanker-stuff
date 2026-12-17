@@ -109,6 +109,73 @@ describe("Codex usage", () => {
     }
   );
 
+  const individual = {
+    used: "8.00",
+    limit: "25",
+    remaining_percent: 68,
+    reset_at: resetAt,
+  };
+
+  it("keeps monthly USD spend distinct from the credit balance", async () => {
+    await expect(
+      fetchPayload({
+        credits: { has_credits: true, balance: "4" },
+        spend_control: {
+          reached: false,
+          individual_limit: { ...individual, unit: "usd" },
+        },
+      })
+    ).resolves.toMatchObject({
+      ok: true,
+      snapshot: {
+        accounting: { kind: "credit-balance", available: 4 },
+        monthlySpend: {
+          unit: "usd",
+          used: 8,
+          resetsAt: resetIso,
+          limit: { amount: 25, remainingPercent: 68, reached: false },
+        },
+      },
+    });
+  });
+
+  it("reports uncapped monthly credits as the only metric when unit is omitted", async () => {
+    await expect(
+      fetchPayload({
+        spend_control: {
+          reached: false,
+          individual_limit: { ...individual, limit: "unlimited" },
+        },
+      })
+    ).resolves.toStrictEqual({
+      ok: true,
+      snapshot: {
+        fetchedAt: NOW,
+        provider: "openai-codex",
+        quotaWindows: [],
+        monthlySpend: { unit: "credit", used: 8, resetsAt: resetIso },
+      },
+    });
+  });
+
+  it.each([
+    null,
+    { ...individual, unit: "tokens" },
+    { ...individual, used: "" },
+    { ...individual, limit: "NaN" },
+  ])(
+    "preserves quota when a monthly limit is unavailable or unrecognized: %j",
+    async (individual_limit) => {
+      const quota = { rate_limit: { primary_window: window(18_000) } };
+      await expect(
+        fetchPayload({
+          ...quota,
+          spend_control: { reached: true, individual_limit },
+        })
+      ).resolves.toStrictEqual(await fetchPayload(quota));
+    }
+  );
+
   it("reports a metered credit balance without quota windows", async () => {
     await expect(
       fetchPayload({

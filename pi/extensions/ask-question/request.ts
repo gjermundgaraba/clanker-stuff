@@ -37,7 +37,12 @@ const QuestionSchema = Type.Object(
           },
           { additionalProperties: false }
         ),
-        { minItems: 1, maxItems: MAX_OPTIONS }
+        {
+          description:
+            "Suggested answers in display order. Omit for a written answer. The UI provides a custom answer field, so leave out Other and free-text placeholders.",
+          minItems: 1,
+          maxItems: MAX_OPTIONS,
+        }
       )
     ),
     recommendation: Type.Optional(
@@ -61,11 +66,13 @@ export const QuestionnaireSchema = Type.Object(
   {
     wait: Type.Boolean({
       description:
-        "true waits for the answers. false returns a pending receipt at once; the answers arrive later as a user message",
+        "Use true to wait for answers. With false, the tool returns a pending receipt immediately and Pi delivers the outcome later.",
     }),
     title: Type.Optional(text(256)),
     context: Type.Optional(text(12_000)),
     questions: Type.Array(QuestionSchema, {
+      description:
+        "Ask concise, self-contained questions together in display order. Include the context needed to answer each one.",
       minItems: 1,
       maxItems: MAX_QUESTIONS,
     }),

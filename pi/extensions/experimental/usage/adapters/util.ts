@@ -80,7 +80,7 @@ export const fetchUsage = async <S extends TSchema>(
 export const isDefined = <T>(value: T | undefined): value is T =>
   value !== undefined;
 
-const clampPercent = (value: number): number =>
+export const clampPercent = (value: number): number =>
   Math.min(100, Math.max(0, value));
 
 export const makeUsageWindow = (

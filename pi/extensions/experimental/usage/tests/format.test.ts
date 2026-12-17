@@ -92,6 +92,45 @@ describe("detail formatting", () => {
     ]);
   });
 
+  it.each([
+    [false, "<$0.01 left of $25.00  <1% left"],
+    [true, "$25.00 of $25.00 used  0% left"],
+  ] as const)(
+    "distinguishes a rounded monthly balance from an exhausted limit (reached=%s)",
+    (reached, expected) => {
+      expect(
+        formatDetail(
+          {
+            provider: "openai-codex",
+            fetchedAt: now,
+            quotaWindows: [],
+            monthlySpend: {
+              unit: "usd",
+              used: reached ? 25 : 24.999,
+              limit: { amount: 25, remainingPercent: 0, reached },
+              resetsAt: new Date(now + 3_600_000).toISOString(),
+            },
+          },
+          now
+        )
+      ).toBe(`Codex\nmonthly spend  ${expected}  resets in 1h`);
+    }
+  );
+
+  it("shows usage without an invented percentage for unlimited credits", () => {
+    expect(
+      formatDetail(
+        {
+          provider: "openai-codex",
+          fetchedAt: now,
+          quotaWindows: [],
+          monthlySpend: { unit: "credit", used: 1500 },
+        },
+        now
+      )
+    ).toBe("Codex\nmonthly credits  1,500 used  no limit");
+  });
+
   it("formats Radius accounting", () => {
     const text = formatDetail(
       {

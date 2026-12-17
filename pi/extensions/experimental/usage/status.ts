@@ -7,6 +7,7 @@ import {
   formatProviderLabel,
   formatResetDuration,
   formatUsd,
+  monthlyAmount,
 } from "./format.js";
 import { providerDisplayName } from "./providers.js";
 import type {
@@ -65,7 +66,17 @@ const metricText = (
     ].join("");
   }
 
-  const { accounting } = snapshot;
+  const { accounting, monthlySpend } = snapshot;
+
+  if (accounting === undefined && monthlySpend !== undefined) {
+    const { unit, used } = monthlySpend;
+    const suffix = unit === "credit" ? " credits" : "";
+
+    return theme.fg(
+      "text",
+      `${monthlyAmount(unit, used)}${suffix} used this month`
+    );
+  }
 
   if (accounting === undefined) {
     return theme.fg("muted", "account quota not reported");

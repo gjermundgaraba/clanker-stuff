@@ -7,7 +7,6 @@ import type { Static } from "typebox";
 import { ThinkingSchema } from "./config.js";
 import type { SubagentsConfig } from "./config.js";
 import type { Controller } from "./controller.js";
-import type { ForkTurns } from "./history.js";
 import {
   FORK_TURNS_DESCRIPTION,
   MODEL_DESCRIPTION,
@@ -20,25 +19,12 @@ import { agentRenderers } from "./renderers.js";
 
 const STRICT = { additionalProperties: false } as const;
 
-const parseForkTurns = (value: string | undefined): ForkTurns => {
-  const normalized = value?.trim().toLowerCase() ?? "all";
-
-  if (normalized === "all" || normalized === "none") {
-    return normalized;
-  }
-
-  if (!/^[1-9][0-9]*$/u.test(normalized)) {
-    throw new Error(
-      "fork_turns must be `none`, `all`, or a positive integer string"
-    );
-  }
-
-  return Math.min(Number(normalized), Number.MAX_SAFE_INTEGER);
-};
-
 const SPAWN_PROPERTIES = {
   fork_turns: Type.Optional(
-    Type.String({ description: FORK_TURNS_DESCRIPTION })
+    Type.Enum(["all", "none"] as const, {
+      type: "string",
+      description: FORK_TURNS_DESCRIPTION,
+    })
   ),
   message: Type.String({
     description: "Initial plain-text task for the new agent.",
@@ -68,7 +54,7 @@ const spawnParameters = (config: SubagentsConfig) =>
           agent_type: Type.Optional(
             Type.String({
               description: [
-                "Agent type override. Omit unless an explicit role is needed.",
+                "Omit unless an explicit role is requested. The role applies even without parent history.",
                 ...Object.entries(config.roles).map(([name, role]) =>
                   roleDescription(name, role)
                 ),
@@ -129,7 +115,7 @@ const TOOLS = {
               "agent_type" in params && typeof params.agent_type === "string"
                 ? params.agent_type
                 : undefined,
-            forkTurns: parseForkTurns(params.fork_turns),
+            forkTurns: params.fork_turns ?? "all",
             message: params.message,
             model: params.model,
             taskName: params.task_name,

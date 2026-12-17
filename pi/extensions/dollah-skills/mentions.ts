@@ -11,6 +11,7 @@ import {
 import type {
   LoadedSkill,
   ProvidedSkill,
+  SkillReference,
 } from "@clanker-stuff/pi-skill-providers";
 import { errorMessage } from "@clanker-stuff/pi-tool-rendering/text";
 import type {
@@ -26,8 +27,7 @@ import { installSkillMentionEditor } from "./editor.js";
 
 const SKILL_COMMAND_PREFIX = "skill:";
 
-interface LoadableSkill {
-  name: string;
+interface LoadableSkill extends SkillReference {
   description: string | undefined;
   load: (ctx: ExtensionContext) => Promise<ProvidedSkill | { error: string }>;
 }
@@ -57,6 +57,7 @@ export const createSkillMentions = (pi: ExtensionAPI) => {
       return [
         {
           description: command.description,
+          location: filePath,
           load: async () => await readSkill(filePath),
           name,
         },
@@ -79,7 +80,12 @@ export const createSkillMentions = (pi: ExtensionAPI) => {
         }))
     );
 
-    return [...local, ...provided];
+    const byName = Map.groupBy(provided, (skill) => skill.name);
+
+    return [
+      ...local,
+      ...provided.filter((skill) => byName.get(skill.name)?.length === 1),
+    ];
   };
 
   const invokesCommand = (text: string): boolean => {
@@ -93,9 +99,7 @@ export const createSkillMentions = (pi: ExtensionAPI) => {
   };
 
   const install = (ctx: ExtensionContext): void => {
-    installSkillMentionEditor(ctx, () =>
-      getSkills().map((skill) => skill.name)
-    );
+    installSkillMentionEditor(ctx, getSkills);
 
     ctx.ui.addAutocompleteProvider((current) => ({
       applyCompletion: current.applyCompletion.bind(current),
@@ -145,11 +149,12 @@ export const createSkillMentions = (pi: ExtensionAPI) => {
     text: string,
     ctx: ExtensionContext
   ): Promise<LoadedSkill[]> => {
-    const names = mentionedSkills(text);
+    const skills = getSkills();
+    const names = mentionedSkills(text, skills);
 
     const loaded: LoadedSkill[] = [];
 
-    for (const skill of getSkills().filter((candidate) =>
+    for (const skill of skills.filter((candidate) =>
       names.has(candidate.name)
     )) {
       const result = await skill.load(ctx).catch((error: unknown) => ({

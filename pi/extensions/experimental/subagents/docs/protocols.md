@@ -18,7 +18,7 @@ Mail uses the Codex text envelope (`Message Type`, `Task name`, `Sender`, `Paylo
 
 Task and message text is limited to 262,144 characters, the length at which a final answer is cut.
 
-`fork_turns` accepts `none`, `all` (default), or a positive integer of recent user turns. Forked history keeps user messages whole, including images, plus final assistant text and compaction summaries, so a child may use any registered provider. Even `all` omits tool calls/results and intermediate assistant responses; task messages must supply any required findings and decision context.
+`fork_turns` accepts `all` (default) or `none`. With `none`, the child starts without parent history. Its configured role still applies. Forked history keeps user messages whole, including images, plus final assistant text and compaction summaries, so a child may use any registered provider. Even `all` omits tool calls/results and intermediate assistant responses; task messages must supply any required findings and decision context.
 
 ## Collaboration guidance
 
@@ -94,5 +94,9 @@ Create `~/.pi/agent/subagents.json`:
 Children run in Pi's process and share its codemode workers. Pi defaults to two workers, and a third concurrent script waits 60 s for one and then fails. Unless `PI_CODEMODE_MAX_WORKERS` is already set, the first child raises it to `max_concurrent_threads_per_session` + 2, so every child can run a script at once. Each worker may use up to 256 MB.
 
 ## Differences from Codex
+
+Pi follows the V2 tool contract in Codex 0.178.0. When supplied, `fork_turns` must be exactly `all` or `none` in lowercase with no surrounding whitespace. Codex trims whitespace, ignores case and treats an empty string or a retired positive turn count as `all`. Pi rejects those forms. Omitting `fork_turns` still defaults to `all`.
+
+Pi has no per-child execution environments or service tiers, so the spawn tool omits `environment_ids` and `service_tier`. The V3 worker lifecycle and `stop_agent` are outside this contract.
 
 Pi delivers mail at its own turn boundaries rather than between response items, uses explicit `provider/model-id` references across providers, has no tree-wide token budget, and does not reproduce Codex's app-server items, hooks, or residency cache. Statuses cut a completed answer to 1,000 characters rather than repeating it in full, because every listing and tree save would otherwise carry each answer again.

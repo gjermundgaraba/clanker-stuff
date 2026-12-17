@@ -1,6 +1,9 @@
-import type { SessionProjection } from "@earendil-works/pi-coding-agent";
+import type {
+  SessionProjection,
+  ExtensionContext,
+} from "@earendil-works/pi-coding-agent";
 
-export type ForkTurns = "none" | "all" | number;
+export type ForkTurns = "all" | "none";
 
 type ContextMessage = SessionProjection["messages"][number];
 
@@ -60,31 +63,12 @@ const sanitizeMessage = (
 };
 
 export const forkHistory = (
-  contextMessages: readonly ContextMessage[],
+  session: ExtensionContext["sessionManager"],
   turns: ForkTurns
-): ForkedMessage[] => {
-  if (turns === "none") {
-    return [];
-  }
-
-  let messages = contextMessages;
-
-  if (turns !== "all") {
-    let remaining = turns;
-    let start = messages.length;
-
-    while (start > 0 && remaining > 0) {
-      start -= 1;
-
-      if (messages[start]?.role === "user") {
-        remaining -= 1;
-      }
-    }
-
-    messages = messages.slice(start);
-  }
-
-  return messages
-    .map(sanitizeMessage)
-    .filter((message): message is ForkedMessage => message !== undefined);
-};
+): ForkedMessage[] =>
+  turns === "none"
+    ? []
+    : session
+        .buildSessionProjection()
+        .messages.map(sanitizeMessage)
+        .filter((message): message is ForkedMessage => message !== undefined);

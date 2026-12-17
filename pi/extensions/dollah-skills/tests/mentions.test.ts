@@ -153,6 +153,53 @@ describe("skill mentions", () => {
     }
   );
 
+  it("uses only registered skill paths for links and ignores shell variables and unrelated resources", async () => {
+    const { host, loaded } = await writeSkills([
+      ["alpha", "Alpha instructions."],
+      ["beta", "Beta instructions."],
+      ["home", "Home instructions."],
+      ["gamma", "Gamma instructions."],
+    ]);
+
+    const [beta, gamma] = loaded("beta", "gamma");
+    const text = `Use [$alpha](skill://${beta?.location}) and [$alias](${gamma?.location}) with $home, [$alpha](app://alpha), [$alpha](plugin://alpha), [$alpha](mcp://alpha) and [$alpha](/unknown/SKILL.md).`;
+
+    await expect(
+      host.emitInput({ source: "interactive", text, type: "input" })
+    ).resolves.toStrictEqual({
+      action: "transform",
+      text: `${skillBlock(loaded("beta", "gamma"))}\n\n${text}`,
+    });
+    expect(host.getNotifications()).toStrictEqual([]);
+  });
+
+  it("does not choose between providers advertising the same name", async () => {
+    const host = createSkillHost();
+    await host.emitSessionStart();
+    const loads: string[] = [];
+
+    for (const id of ["one", "two"]) {
+      host.events.emit(SKILL_PROVIDER_CHANNEL, {
+        id,
+        skills: () => [{ name: "shared", description: id }],
+        async load(name) {
+          loads.push(id);
+
+          return provided(name);
+        },
+      } satisfies SkillProvider);
+    }
+
+    await expect(
+      host.emitInput({
+        source: "interactive",
+        text: "Use $shared",
+        type: "input",
+      })
+    ).resolves.toStrictEqual({ action: "continue" });
+    expect(loads).toStrictEqual([]);
+  });
+
   it("expands the same mention from interactive and RPC input but not from an extension", async () => {
     const { host, loaded } = await writeSkills([
       ["alpha", "Alpha instructions."],

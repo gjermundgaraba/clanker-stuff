@@ -7,8 +7,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { createExtensionHost } from "../../../tests/harness/extension-host.js";
 import {
   collectSkillProviders,
+  mentionsSkillBlock,
   SKILL_PROVIDER_CHANNEL,
   skillBlock,
+  skillMentions,
 } from "../index.js";
 import type { LoadedSkill, ProvidedSkill, SkillProvider } from "../index.js";
 
@@ -24,7 +26,48 @@ const beta: LoadedSkill = {
   name: "beta",
 };
 
+describe("skill mentions", () => {
+  it("balances nested parentheses and skips dollar names inside link targets", () => {
+    const skill = { ...beta, location: "/app(v2(test))/$alpha/SKILL.md" };
+    const text = `[$alias](skill://${skill.location}) [$beta](/unknown(v2)/$beta) $alpha`;
+    const start = text.lastIndexOf("$alpha");
+
+    expect(skillMentions(text, [alpha, skill])).toStrictEqual([
+      { name: "beta", start: 1, end: 7 },
+      { name: "alpha", start, end: start + 6 },
+    ]);
+  });
+
+  it("highlights only the dollar label of a resolved link at its UTF-16 offsets", () => {
+    const text =
+      "📄 [$alias](/skills/beta/SKILL.md) [$alpha](app://alpha) $alpha:";
+
+    const start = text.indexOf("$alpha:");
+
+    expect(skillMentions(text, [alpha, beta])).toStrictEqual([
+      { name: "beta", start: 4, end: 10 },
+      { name: "alpha", start, end: start + 6 },
+    ]);
+  });
+});
+
 describe("skill blocks", () => {
+  it("recovers linked paths containing the list separator in single and merged blocks", () => {
+    const first = { ...alpha, location: "/Users/Doe, John/alpha/SKILL.md" };
+    const second = { ...beta, location: "/literal%2C path/beta/SKILL.md" };
+
+    for (const skills of [[first], [first, second]]) {
+      const text = skills
+        .map(({ location }) => `[$alias](${location})`)
+        .join(" ");
+
+      const block = parseSkillBlock(`${skillBlock(skills)}\n\n${text}`);
+
+      expect.assert(block);
+      expect(mentionsSkillBlock(text, block)).toBe(true);
+    }
+  });
+
   it("writes Pi's own block for one skill and one merged block for several", () => {
     expect(skillBlock([alpha])).toBe(
       '<skill name="alpha" location="/skills/alpha/SKILL.md">\nReferences are relative to /skills/alpha.\n\nAlpha instructions.\n</skill>'

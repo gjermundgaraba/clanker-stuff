@@ -48,12 +48,20 @@ export type UsageAccounting =
       periodEndsAt: string;
     };
 
+export interface MonthlySpend {
+  unit: "credit" | "usd";
+  used: number;
+  limit?: { amount: number; remainingPercent: number; reached: boolean };
+  resetsAt?: string;
+}
+
 export interface UsageSnapshot {
   provider: SupportedProvider;
   planLabel?: string;
   quotaWindows: UsageWindow[];
   additionalQuotaWindows?: UsageWindow[];
   accounting?: UsageAccounting;
+  monthlySpend?: MonthlySpend;
   fetchedAt: number;
 }
 
@@ -79,6 +87,7 @@ export const usageFailure = (
 export const usageResult = (snapshot: UsageSnapshot): UsageFetchResult =>
   snapshot.quotaWindows.length > 0 ||
   (snapshot.additionalQuotaWindows?.length ?? 0) > 0 ||
+  snapshot.monthlySpend !== undefined ||
   snapshot.accounting !== undefined
     ? { ok: true, snapshot }
     : usageFailure("no usage data in response");

@@ -1,6 +1,11 @@
 https://github.com/openai/codex
 389dd5645944891b65e4ca584125bbb0c852d352
 
+V2 tool contract review and fork_turns update (rust-v0.178.0):
+1009efd55b938f3e7c7e04d2ca19e4e54b2d389d
+codex-rs/core/src/tools/handlers/multi_agents_spec.rs
+codex-rs/core/src/tools/handlers/multi_agents_v2/
+
 Suggestion limits and model/reasoning errors:
 af1fc2dbff641e78298c272c4b45c9fec5c33898
 codex-rs/core/src/tools/handlers/multi_agents_spec.rs

@@ -27,7 +27,7 @@ const user = (text: string): Message => ({
 });
 
 describe(forkHistory, () => {
-  it("keeps only complete user/assistant text from the selected turns", () => {
+  it("keeps user messages and final assistant text across the full projection", () => {
     const session = SessionManager.inMemory();
     session.appendMessage(user("old"));
     session.appendMessage(assistant("old answer"));
@@ -43,26 +43,17 @@ describe(forkHistory, () => {
     });
     session.appendMessage(assistant("final"));
 
-    const history = forkHistory(session.buildSessionProjection().messages, 1);
-
-    expect(history.map((message) => message.role)).toStrictEqual([
+    const history = forkHistory(session, "all");
+    expect(forkHistory(session, "none")).toStrictEqual([]);
+    expect(history.map(({ role }) => role)).toStrictEqual([
+      "user",
+      "assistant",
       "user",
       "assistant",
     ]);
-    expect(history[0]?.content).toBe("new");
-    expect(history[1]?.content).toStrictEqual([
-      { text: "final", type: "text" },
-    ]);
-    expect(history[1]).not.toHaveProperty("responseId");
-    expect(history[1]).toHaveProperty("usage.cost.total", 0);
-    expect(
-      forkHistory(session.buildSessionProjection().messages, "none")
-    ).toStrictEqual([]);
-    expect(
-      forkHistory(session.buildSessionProjection().messages, "all").map(
-        ({ content }) => content
-      )
-    ).toStrictEqual([
+    expect(history[3]).not.toHaveProperty("responseId");
+    expect(history[3]).toHaveProperty("usage.cost.total", 0);
+    expect(history.map(({ content }) => content)).toStrictEqual([
       "old",
       [{ type: "text", text: "old answer" }],
       "new",
@@ -76,10 +67,7 @@ describe(forkHistory, () => {
     const kept = session.appendMessage(user("recent"));
     session.appendCompaction("Earlier decisions", kept, 100);
 
-    const history = forkHistory(
-      session.buildSessionProjection().messages,
-      "all"
-    );
+    const history = forkHistory(session, "all");
 
     expect(history.map((message) => message.role)).toStrictEqual([
       "user",
@@ -99,27 +87,19 @@ describe(forkHistory, () => {
     session.appendContextEdit(old, { content: "corrected request" });
     session.appendContextEdit(abandoned, null);
 
-    const history = forkHistory(
-      session.buildSessionProjection().messages,
-      "all"
-    );
+    const history = forkHistory(session, "all");
 
     expect(history.map(({ content }) => content)).toStrictEqual([
       "corrected request",
       "recent request",
     ]);
-    expect(
-      forkHistory(session.buildSessionProjection().messages, 1)
-    ).toHaveLength(1);
     expect(session.getEntry(abandoned)).toHaveProperty(
       "message.content.1.text",
       "abandoned answer"
     );
 
     session.branch(abandoned);
-    expect(
-      forkHistory(session.buildSessionProjection().messages, "all")
-    ).toHaveLength(2);
+    expect(forkHistory(session, "all")).toHaveLength(2);
   });
 
   it("forks only the summary after retain-none compaction", () => {
@@ -127,9 +107,7 @@ describe(forkHistory, () => {
     session.appendMessage(user("old request"));
     session.appendCompaction("all earlier decisions", null, 100);
 
-    expect(
-      forkHistory(session.buildSessionProjection().messages, "all")
-    ).toMatchObject([
+    expect(forkHistory(session, "all")).toMatchObject([
       {
         content: "Previous conversation summary:\nall earlier decisions",
         role: "user",

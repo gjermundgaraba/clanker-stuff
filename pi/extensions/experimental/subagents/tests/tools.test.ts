@@ -224,10 +224,8 @@ describe("collaboration tools", () => {
 
   it.each([
     [undefined, "all"],
-    ["ALL", "all"],
-    [" none ", "none"],
-    ["3", 3],
-    ["18446744073709551616", Number.MAX_SAFE_INTEGER],
+    ["all", "all"],
+    ["none", "none"],
   ] as const)("accepts fork_turns %j", async (value, expected) => {
     const spawn = vi.fn<ToolController["spawn"]>(async () => spawned);
 
@@ -242,7 +240,7 @@ describe("collaboration tools", () => {
     expect(spawn.mock.calls[0]?.[1]).toMatchObject({ forkTurns: expected });
   });
 
-  it.each(["0", "003", "+3", "0x10", "-1", ""])(
+  it.each(["3", "recent", "", "ALL", " none "])(
     "rejects fork_turns %j",
     async (forkTurns) => {
       const extension = await host(controller());
@@ -254,7 +252,7 @@ describe("collaboration tools", () => {
           task_name: "worker",
         })
       ).rejects.toThrow(
-        "fork_turns must be `none`, `all`, or a positive integer string"
+        /Validation failed for tool "spawn_agent":\n {2}- fork_turns:/u
       );
     }
   );

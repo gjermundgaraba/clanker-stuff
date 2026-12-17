@@ -49,6 +49,8 @@ Sign in with `/login openai-codex`. Pi manages the OAuth token and refresh; the 
 
 `/usage` lists the account as **Codex**, with main quotas, supplementary feature quotas, and the credit balance when the account has metered credits. Windows use their actual durations. The status line shows Codex only when the active physical provider is `openai-codex`.
 
+When the account reports an individual monthly limit, `/usage` shows spending in USD or credits and the reset time. An uncapped account shows the amount used and “no limit”. A rounded zero with spending still available reads “<1% left”. The status line shows monthly usage only when the account reports neither main quotas nor a credit balance. Unknown spending units are skipped without discarding the other quotas. See the [Codex 0.178.0 usage mapping](https://github.com/openai/codex/blob/rust-v0.178.0/codex-rs/backend-client/src/client.rs).
+
 ## Native OpenAI
 
 Quota reporting is unsupported for native `openai`, as for any provider without a usage integration; this is not a login failure. Native credentials are not sent to any usage endpoint, and a separate Codex login's quota is never substituted for native status.

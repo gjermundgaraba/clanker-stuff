@@ -50,7 +50,7 @@ Limits: title/option labels 256 characters, question headers 64, question prompt
 
 The tool schema is structural: closed objects, types and required fields, which Pi's strict constrained-sampling converter can represent. The tool requests `strict: "prefer"`, so providers without strict tool support fall back to ordinary sampling. Lengths, counts, ID syntax and uniqueness are runtime validation, reported as tool errors.
 
-This tool is **not a native Codex wire-compatible implementation**. Native Pi owns its serialization and Code Mode placement; there is no provider-specific catalog gate.
+[Codex 0.178.0](https://github.com/openai/codex/blob/rust-v0.178.0/codex-rs/core/src/tools/handlers/request_user_input_async.rs) separates asynchronous questions from blocking questions. Pi uses one `request_user_input` tool with a required `wait` flag, stable IDs and an explicit review step. Recommendations never select an answer. Pi owns serialization and Code Mode placement.
 
 ## Answering
 

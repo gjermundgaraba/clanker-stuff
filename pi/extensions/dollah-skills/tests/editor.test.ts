@@ -38,7 +38,10 @@ describe("skill mention editor", () => {
     });
 
     const ctx = host.createContext({ ui: { theme } });
-    installSkillMentionEditor(ctx, () => ["alpha", "plugin:deploy"]);
+    installSkillMentionEditor(ctx, () => [
+      { name: "alpha" },
+      { name: "plugin:deploy" },
+    ]);
 
     const editor = createEditor(host);
     editor.setText("Use $alpha, $plugin:deploy, and not $alphabet or $PATH");
@@ -73,7 +76,7 @@ describe("skill mention editor", () => {
     } satisfies EditorComponent;
 
     context.ui.setEditorComponent(() => previousEditor);
-    installSkillMentionEditor(context, () => ["alpha"]);
+    installSkillMentionEditor(context, () => [{ name: "alpha" }]);
     expect(createEditor(host)).toBe(previousEditor);
   });
 
@@ -87,7 +90,7 @@ describe("skill mention editor", () => {
 
     const ctx = host.createContext({ ui: { theme } });
     let names = ["alpha"];
-    installSkillMentionEditor(ctx, () => names);
+    installSkillMentionEditor(ctx, () => names.map((name) => ({ name })));
     const editor = createEditor(host);
     editor.setText("Use $alpha and $beta");
 

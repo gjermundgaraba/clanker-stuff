@@ -52,6 +52,23 @@ describe(statusText, () => {
     expect(plain(text)).toBe("Codex account quota not reported");
   });
 
+  it("shows monthly spend only when both the main windows and balance are absent", () => {
+    const monthly: UsageSnapshot = {
+      provider: "openai-codex",
+      fetchedAt: 1000,
+      quotaWindows: [],
+      monthlySpend: { unit: "usd", used: 0.001 },
+    };
+
+    expect(plain(statusText(ready(monthly), 1000, tones))).toBe(
+      "Codex <$0.01 used this month"
+    );
+    monthly.accounting = { kind: "credit-balance", available: 10 };
+    expect(plain(statusText(ready(monthly), 1000, tones))).toBe(
+      "Codex 10 credits"
+    );
+  });
+
   it("marks stale data and stays quiet while loading or unavailable", () => {
     expect(statusText({ kind: "stale", snapshot }, 1000, tones)).toMatch(
       /<warning: !>$/u

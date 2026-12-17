@@ -2,6 +2,7 @@ import { inlineText } from "@clanker-stuff/pi-tool-rendering/text";
 
 import { providerDisplayName } from "./providers.js";
 import type {
+  MonthlySpend,
   SupportedProvider,
   UsageAccounting,
   UsageSnapshot,
@@ -75,6 +76,47 @@ export const formatUsd = (value: number): string => USD_FORMAT.format(value);
 export const formatCredits = (value: number): string =>
   CREDIT_FORMAT.format(value);
 
+export const monthlyAmount = (
+  unit: MonthlySpend["unit"],
+  value: number
+): string => {
+  if (unit === "credit") {
+    return formatCredits(value);
+  }
+
+  return value > 0 && value < 0.01 ? "<$0.01" : formatUsd(value);
+};
+
+const monthlySpendLine = (spend: MonthlySpend, nowMs: number): string => {
+  const { unit, used, limit, resetsAt } = spend;
+  const label = unit === "usd" ? "monthly spend" : "monthly credits";
+
+  const reset =
+    resetsAt === undefined
+      ? ""
+      : `  resets in ${formatResetDuration(resetsAt, nowMs)}`;
+
+  const usedText = monthlyAmount(unit, used);
+
+  if (limit === undefined) {
+    return `${label}  ${usedText} used  no limit${reset}`;
+  }
+
+  const total = monthlyAmount(unit, limit.amount);
+
+  const left =
+    limit.remainingPercent === 0 && !limit.reached
+      ? "<1"
+      : String(limit.remainingPercent);
+
+  const amounts =
+    unit === "usd" && !limit.reached && usedText === total
+      ? `<$0.01 left of ${total}`
+      : `${usedText} of ${total} used`;
+
+  return `${label}  ${amounts}  ${left}% left${reset}`;
+};
+
 const accountingLines = (
   accounting: UsageAccounting,
   nowMs: number
@@ -117,6 +159,10 @@ export const formatDetail = (
 
   if (snapshot.accounting !== undefined) {
     lines.push(...accountingLines(snapshot.accounting, nowMs));
+  }
+
+  if (snapshot.monthlySpend !== undefined) {
+    lines.push(monthlySpendLine(snapshot.monthlySpend, nowMs));
   }
 
   return lines.join("\n");

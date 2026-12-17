@@ -66,7 +66,7 @@ export const SPAWN_DESCRIPTION =
   "Spawn an agent for a concrete, bounded task. If the current task is /root/task1 and task_name is task_3, the child is /root/task1/task_3 and can be addressed as task_3 by its parent or by canonical path elsewhere. Children share the tree's collaboration interface. Their final answer is delivered directly to their parent. fork_turns defaults to all; none passes no surrounding conversation context.";
 
 export const FORK_TURNS_DESCRIPTION =
-  'Conversation context to inherit: "none", "all" (the default), or a positive integer string selecting that many recent user turns. Inherited history keeps user messages, including images, final assistant text, and compaction summaries. Tool calls/results and intermediate assistant responses are omitted, even with "all"; include required findings and decision context in message.';
+  'Use "all" (default) to inherit parent history or "none" to start without it. Inherited history keeps user messages, including images, final assistant text, and compaction summaries. Tool calls/results and intermediate assistant responses are omitted, even with "all"; include required findings and decision context in message.';
 
 export const MODEL_DESCRIPTION =
   "Explicit provider/model-id override. Omit to inherit the parent model. A selected role with a configured model takes precedence.";

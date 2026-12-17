@@ -1,7 +1,4 @@
-import {
-  mentionedSkills,
-  skillBlockNames,
-} from "@clanker-stuff/pi-skill-providers";
+import { mentionsSkillBlock } from "@clanker-stuff/pi-skill-providers";
 import { parseSkillBlock } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
@@ -44,9 +41,7 @@ export const typedPrompt = (text: string): string => {
 
   const typed = skill.userMessage ?? "";
 
-  const mentioned = mentionedSkills(typed);
-
-  if (skillBlockNames(skill.name).every((name) => mentioned.has(name))) {
+  if (mentionsSkillBlock(typed, skill)) {
     return typed;
   }
 

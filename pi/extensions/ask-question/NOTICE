@@ -2,3 +2,6 @@ The asynchronous tool schemas and descriptions are adapted from OpenAI Codex,
 Copyright OpenAI, licensed under the Apache License, Version 2.0.
 Source revision: 36f0dbe796d9bb1a18a0fc0640ed08b3e1d54564
 https://github.com/openai/codex/tree/36f0dbe796d9bb1a18a0fc0640ed08b3e1d54564
+
+Question and option guidance updated from Codex 0.178.0:
+https://github.com/openai/codex/blob/1009efd55b938f3e7c7e04d2ca19e4e54b2d389d/codex-rs/core/src/tools/handlers/request_user_input_async.rs

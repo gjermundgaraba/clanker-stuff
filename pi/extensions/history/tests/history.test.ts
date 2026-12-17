@@ -42,6 +42,14 @@ describe("prompt history", () => {
   it.each([
     [skillBlock("pdf"), "/skill:pdf"],
     [
+      `${skillBlock("pdf")}\n\nuse [$alias](skill:///skills/pdf/SKILL.md)`,
+      "use [$alias](skill:///skills/pdf/SKILL.md)",
+    ],
+    [
+      `${skillBlock("pdf")}\n\nuse [$pdf](plugin://pdf)`,
+      "/skill:pdf use [$pdf](plugin://pdf)",
+    ],
+    [
       `${skillBlock("pdf")}\n\nextract report.pdf`,
       "/skill:pdf extract report.pdf",
     ],

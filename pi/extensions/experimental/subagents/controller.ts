@@ -270,10 +270,7 @@ export class Controller {
       );
 
       runtime = await this.#runtime(path, ctx, epoch, {
-        history: forkHistory(
-          ctx.sessionManager.buildSessionProjection().messages,
-          input.forkTurns
-        ),
+        history: forkHistory(ctx.sessionManager, input.forkTurns),
         instructions: settings.instructions,
         model: settings.model,
         sessionFile: undefined,
