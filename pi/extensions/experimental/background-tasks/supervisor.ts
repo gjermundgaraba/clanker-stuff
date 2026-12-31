@@ -341,9 +341,11 @@ export class Supervisor {
       try {
         process.kill(-pid, signal);
       } catch (error) {
-        if (
-          !(error instanceof Error && "code" in error && error.code === "ESRCH")
-        ) {
+        if (!(
+          error instanceof Error &&
+          "code" in error &&
+          error.code === "ESRCH"
+        )) {
           refusal = describe(error);
         }
       }
